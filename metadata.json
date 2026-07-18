@@ -1,0 +1,8 @@
+{
+  "name": "Remix: GX Services",
+  "description": "Landing Page e Portal do Cliente de Serviços de Engenharia, Automação e Projetos",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

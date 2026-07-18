@@ -1,0 +1,10 @@
+{
+  "projectId": "new-gx-service",
+  "appId": "1:25087237228:web:8d05a99b134f32b7c50c49",
+  "apiKey": "AIzaSyDwU7rCLkknRUR2PZkddAuxkdveDFUMF2s",
+  "authDomain": "new-gx-service.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "new-gx-service.firebasestorage.app",
+  "messagingSenderId": "25087237228",
+  "measurementId": "G-5X86GD6BP4"
+}

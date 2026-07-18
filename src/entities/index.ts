@@ -1,0 +1,191 @@
+/**
+ * GX Services - Core Domain Entities
+ */
+
+import {
+  UserRole,
+  OrderStatus,
+  Priority,
+  NotificationType,
+  MessageType,
+  FileType,
+  ProjectStatus,
+  ServiceCategory
+} from '../enums';
+
+export interface UserPermissions {
+  dashboard: boolean;
+  clients: boolean;
+  orders: boolean;
+  projects: boolean;
+  files: boolean;
+  reports: boolean;
+  settings: boolean;
+  users: boolean;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  fullName?: string;
+  email: string;
+  role: UserRole;
+  avatar?: string;
+  clientCompany?: string;
+  active: boolean;
+  phone?: string;
+  permissions: UserPermissions;
+  createdAt: string | Date;
+  lastLogin?: string | Date;
+  technicalArea?: string;
+}
+
+export interface Client {
+  id: string; // CLI-2026-XXXX
+  name: string;
+  companyName: string;
+  cnpj: string;
+  email: string;
+  phone: string;
+  status: 'active' | 'inactive';
+  projectsCount: number;
+  createdAt: string | Date;
+}
+
+export interface Project {
+  id: string; // PRJ-2026-XXXX
+  name: string;
+  clientId: string;
+  clientName: string;
+  description: string;
+  startDate: string | Date;
+  endDate?: string | Date;
+  status: ProjectStatus;
+  budget?: number;
+  createdAt: string | Date;
+}
+
+export interface Service {
+  id: string;
+  name: string;
+  category: ServiceCategory;
+  description: string;
+  basePrice: number;
+  estimatedHours: number;
+  active: boolean;
+  createdAt: string | Date;
+}
+
+export interface File {
+  id: string; // FILE-2026-XXXX
+  name: string;
+  url: string;
+  type: FileType;
+  extension: string;
+  size: string;
+  uploadedBy: string; // User ID or User Name
+  orderId?: string;
+  projectId?: string;
+  createdAt: string | Date;
+}
+
+export interface Message {
+  id: string; // MSG-2026-XXXX
+  sender: string; // User ID
+  receiver: string; // User ID or 'broadcast' / channel name
+  message: string;
+  attachments?: string[]; // File URLs or File IDs
+  read: boolean;
+  createdAt: string | Date;
+  type: MessageType;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  title: string;
+  message: string;
+  type: NotificationType;
+  isRead: boolean;
+  createdAt: string | Date;
+  link?: string;
+}
+
+export interface AuditLog {
+  id: string;
+  user: string; // User ID, email, or username
+  action: string; // e.g. 'create_order', 'update_project'
+  resource: string; // e.g. 'orders/OS-2026-0001'
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  createdAt: string | Date;
+  ip?: string;
+  device?: string;
+}
+
+export interface Settings {
+  id: string; // usually 'system' or the user's ID
+  twoFactorAuth: boolean;
+  interfaceScaling: 'compact' | 'standard' | 'enhanced';
+  routingAlerts: {
+    critical: boolean;
+    audit: boolean;
+    status: boolean;
+  };
+  telemetryOptIn: boolean;
+  theme: 'light' | 'dark';
+  language: string;
+  updatedAt: string | Date;
+}
+
+export interface TimelineItem {
+  id: string;
+  status: OrderStatus;
+  message: string;
+  createdAt: string | Date;
+  createdBy: string; // User ID or name
+  internal: boolean;
+  attachments?: string[];
+}
+
+export interface Order {
+  id: string; // OS-2026-XXXX
+  project: string; // e.g. "PCB Calibration"
+  projectId?: string;
+  client: string;
+  clientId?: string;
+  status: OrderStatus;
+  priority: Priority;
+  limitDate: string | Date;
+  startDate: string | Date;
+  lastUpdate: string | Date;
+  progress: number;
+  description: string;
+  responsible: {
+    id?: string;
+    name: string;
+    role: string;
+    avatar: string;
+    quote: string;
+  };
+  files: File[];
+  steps: {
+    label: string;
+    date?: string;
+    status: 'completed' | 'current' | 'pending';
+  }[];
+  timeline: TimelineItem[];
+  createdAt: string | Date;
+  budgetDescription?: string;
+  budgetValue?: number;
+  budgetItems?: { description: string; price: number }[];
+  paymentPixKey?: string;
+  paymentQrCode?: string;
+  clientEmail?: string;
+  paymentMethod?: 'pix' | 'local';
+  localMethod?: 'debito' | 'credito';
+  localInstallments?: number;
+  localPaymentStatus?: 'pending' | 'completed';
+  featured?: boolean;
+  metric?: string;
+}

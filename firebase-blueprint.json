@@ -1,0 +1,548 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Represents a user profile in the system with role-based access control.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The unique user ID from Firebase Authentication."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "The RBAC role: admin, manager, technician, client.",
+          "enum": ["admin", "manager", "technician", "client"]
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indicates whether the user account is active."
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Avatar photo URL or path."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The contact phone number of the user."
+        },
+        "clientCompany": {
+          "type": "string",
+          "description": "The associated client company if applicable."
+        },
+        "permissions": {
+          "type": "object",
+          "description": "Permissions map defining modular system access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile creation timestamp."
+        },
+        "lastLogin": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last login timestamp."
+        }
+      },
+      "required": ["uid", "email", "role", "active", "createdAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Represents a business client/corporate customer profile.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Primary contact name."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Official company/corporate name."
+        },
+        "cnpj": {
+          "type": "string",
+          "description": "Brazilian company tax registration ID (CNPJ)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Corporate contact email."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Corporate telephone contact."
+        },
+        "status": {
+          "type": "string",
+          "description": "Client account state.",
+          "enum": ["active", "inactive"]
+        },
+        "projectsCount": {
+          "type": "integer",
+          "description": "Cached count of projects registered under this client."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Client registration timestamp."
+        }
+      },
+      "required": ["name", "companyName", "cnpj", "email", "phone", "status", "projectsCount", "createdAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Represents a structured project containing multiple service orders.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Project title."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Reference ID of the associated client."
+        },
+        "clientName": {
+          "type": "string",
+          "description": "Name of the associated client."
+        },
+        "description": {
+          "type": "string",
+          "description": "Scope of work description."
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Project start date."
+        },
+        "endDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Project scheduled completion date."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the project lifecycle.",
+          "enum": ["planning", "execution", "delivered", "on_hold"]
+        },
+        "budget": {
+          "type": "number",
+          "description": "Overall project cost budget."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Project creation timestamp."
+        }
+      },
+      "required": ["name", "clientId", "clientName", "description", "startDate", "status", "createdAt"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Represents technical service catalogs offered by the system.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the service."
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary categorization of service offered.",
+          "enum": ["manutencao", "instalacao", "calibracao", "consultoria", "outro"]
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed summary of service scope."
+        },
+        "basePrice": {
+          "type": "number",
+          "description": "Default base pricing coefficient."
+        },
+        "estimatedHours": {
+          "type": "number",
+          "description": "Typical execution hours expectation."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Is this service currently available for scheduling."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Catalog entry creation timestamp."
+        }
+      },
+      "required": ["name", "category", "description", "basePrice", "estimatedHours", "active", "createdAt"]
+    },
+    "File": {
+      "title": "File",
+      "description": "Represents attachments and documents uploaded in orders or projects.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Original file name."
+        },
+        "url": {
+          "type": "string",
+          "description": "Remote public URL of file storage."
+        },
+        "type": {
+          "type": "string",
+          "description": "Generic file category mapping.",
+          "enum": ["pdf", "image", "document", "spreadsheet", "cad", "zip", "other"]
+        },
+        "extension": {
+          "type": "string",
+          "description": "File extension (e.g., pdf, dwg)."
+        },
+        "size": {
+          "type": "string",
+          "description": "Formatted file size string (e.g., 1.5 MB)."
+        },
+        "uploadedBy": {
+          "type": "string",
+          "description": "UID of the user who uploaded the file."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Optional associated service order ID."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Optional associated project ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Upload timestamp."
+        }
+      },
+      "required": ["name", "url", "type", "extension", "size", "uploadedBy", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Represents communication records between users.",
+      "type": "object",
+      "properties": {
+        "sender": {
+          "type": "string",
+          "description": "UID of the sending user."
+        },
+        "receiver": {
+          "type": "string",
+          "description": "UID of the recipient user or broadcast."
+        },
+        "message": {
+          "type": "string",
+          "description": "Content string of the communication."
+        },
+        "attachments": {
+          "type": "array",
+          "description": "List of associated attachment URLs or file references."
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Indicates if the communication has been read."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Message dispatch timestamp."
+        },
+        "type": {
+          "type": "string",
+          "description": "Message context type.",
+          "enum": ["text", "system", "file"]
+        }
+      },
+      "required": ["sender", "receiver", "message", "attachments", "read", "createdAt", "type"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Represents a push notification delivered to a specific user interface.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of target recipient."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short descriptive header."
+        },
+        "message": {
+          "type": "string",
+          "description": "Content of notification body."
+        },
+        "type": {
+          "type": "string",
+          "description": "Severity/context categorizer.",
+          "enum": ["info", "success", "warning", "error"]
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Notification consumption state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Generation timestamp."
+        },
+        "link": {
+          "type": "string",
+          "description": "Optional redirect URL/view path."
+        }
+      },
+      "required": ["userId", "title", "message", "type", "isRead", "createdAt"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Represents modular system settings or individual preference configurations.",
+      "type": "object",
+      "properties": {
+        "twoFactorAuth": {
+          "type": "boolean",
+          "description": "MFA configuration flag."
+        },
+        "interfaceScaling": {
+          "type": "string",
+          "description": "UI layout density preference.",
+          "enum": ["compact", "standard", "enhanced"]
+        },
+        "routingAlerts": {
+          "type": "object",
+          "description": "Modular critical, status and audit routing preferences."
+        },
+        "telemetryOptIn": {
+          "type": "boolean",
+          "description": "Anonymous usage analytics tracking authorization."
+        },
+        "theme": {
+          "type": "string",
+          "description": "User preference theme.",
+          "enum": ["light", "dark"]
+        },
+        "language": {
+          "type": "string",
+          "description": "Locale ISO mapping (e.g. pt-BR)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Settings modification timestamp."
+        }
+      },
+      "required": ["twoFactorAuth", "interfaceScaling", "routingAlerts", "telemetryOptIn", "theme", "language", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "System transaction journal log detailing secure database manipulations.",
+      "type": "object",
+      "properties": {
+        "user": {
+          "type": "string",
+          "description": "UID or role identifier of actor executing the write."
+        },
+        "action": {
+          "type": "string",
+          "description": "System event identifier (e.g. create_order)."
+        },
+        "resource": {
+          "type": "string",
+          "description": "Relative reference path of mutated record."
+        },
+        "before": {
+          "type": "object",
+          "description": "Prestate map snapshot representation."
+        },
+        "after": {
+          "type": "object",
+          "description": "Poststate map snapshot representation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server authenticated audit timestamp."
+        },
+        "ip": {
+          "type": "string",
+          "description": "Network request IP address tracker."
+        },
+        "device": {
+          "type": "string",
+          "description": "User agent / execution source device details."
+        }
+      },
+      "required": ["user", "action", "resource", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Core Service Order (Ordem de Serviço) representing professional labor actions.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "description": "Name of project linked to this order."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Optional parent project entity reference identifier."
+        },
+        "client": {
+          "type": "string",
+          "description": "Name of corporate client linked to this order."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Optional parent client entity reference identifier."
+        },
+        "status": {
+          "type": "string",
+          "description": "OS progression state.",
+          "enum": ["analise", "execucao", "concluido", "impedido"]
+        },
+        "priority": {
+          "type": "string",
+          "description": "Work task execution critical hierarchy.",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "limitDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Work task contractual deadline."
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Authorized execution start timestamp."
+        },
+        "lastUpdate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Latest state change timestamp."
+        },
+        "progress": {
+          "type": "number",
+          "description": "Completion metric percentage."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed problem analysis or repair guidelines."
+        },
+        "responsible": {
+          "type": "object",
+          "description": "Worker details map (name, role, avatar, quote)."
+        },
+        "files": {
+          "type": "array",
+          "description": "List of associated files attachments."
+        },
+        "steps": {
+          "type": "array",
+          "description": "Phase tracking array outlining steps."
+        },
+        "timeline": {
+          "type": "array",
+          "description": "Historical timeline events records array."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Order registration timestamp."
+        }
+      },
+      "required": ["project", "client", "status", "priority", "limitDate", "startDate", "lastUpdate", "progress", "description", "responsible", "files", "steps", "timeline", "createdAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Represents an item in the equipment and spare parts inventory.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "qty": { "type": "integer" },
+        "minQty": { "type": "integer" },
+        "location": { "type": "string" },
+        "price": { "type": "string" }
+      },
+      "required": ["id", "name", "category", "qty", "minQty", "location", "price"]
+    },
+    "InventoryLog": {
+      "title": "InventoryLog",
+      "description": "Represents a historical transaction or modification log of an inventory item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userName": { "type": "string" },
+        "itemName": { "type": "string" },
+        "actionType": { "type": "string" },
+        "difference": { "type": "integer" },
+        "prevQty": { "type": "integer" },
+        "nextQty": { "type": "integer" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["id", "userName", "itemName", "actionType", "difference", "prevQty", "nextQty", "timestamp"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles storing RBAC roles and core authorization properties."
+    },
+    "clients/{clientId}": {
+      "schema": "Client",
+      "description": "Registered business clients managed under manager oversight."
+    },
+    "projects/{projectId}": {
+      "schema": "Project",
+      "description": "Organized master projects delegating service orders."
+    },
+    "services/{serviceId}": {
+      "schema": "Service",
+      "description": "Technical service catalogs available in order selection screens."
+    },
+    "files/{fileId}": {
+      "schema": "File",
+      "description": "Repository storing file records and digital logs linked to orders."
+    },
+    "messages/{messageId}": {
+      "schema": "Message",
+      "description": "Chat messages, broadcast alerts, and chat attachments logs."
+    },
+    "notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "User notification dispatcher targeting alerts."
+    },
+    "settings/{settingId}": {
+      "schema": "Settings",
+      "description": "System-wide preferences, interface adjustments, and localized metrics."
+    },
+    "audit_logs/{auditId}": {
+      "schema": "AuditLog",
+      "description": "Transaction logs detailing events, resource modifications, and security actions."
+    },
+    "orders/{orderId}": {
+      "schema": "Order",
+      "description": "Service Orders representing actual physical work and progression logs."
+    },
+    "inventory/{itemId}": {
+      "schema": "InventoryItem",
+      "description": "Equipment, tools, and replacement parts tracked in stock."
+    },
+    "inventory_logs/{logId}": {
+      "schema": "InventoryLog",
+      "description": "Historical audit trails tracking quantity changes in physical inventory."
+    }
+  }
+}

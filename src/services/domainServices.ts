@@ -1,0 +1,719 @@
+/**
+ * GX Services - Core Domain Service Layer
+ * Consumes repositories, runs centralized Zod validations, handles auto-IDs, and encapsulates business logic.
+ */
+
+import {
+  UserRepository,
+  ClientRepository,
+  OrderRepository,
+  ProjectRepository,
+  ServiceRepository,
+  NotificationRepository,
+  FileRepository,
+  MessageRepository,
+  SettingsRepository,
+  AuditRepository
+} from '../repositories';
+import {
+  User,
+  Client,
+  Project,
+  Service,
+  File,
+  Message,
+  Notification,
+  AuditLog,
+  Settings,
+  Order,
+  TimelineItem
+} from '../entities';
+import {
+  UserRole,
+  OrderStatus,
+  Priority,
+  NotificationType,
+  MessageType,
+  FileType,
+  ProjectStatus,
+  ServiceCategory
+} from '../enums';
+import {
+  UserSchema,
+  ClientSchema,
+  ProjectSchema,
+  ServiceSchema,
+  FileSchema,
+  MessageSchema,
+  NotificationSchema,
+  AuditLogSchema,
+  SettingsSchema,
+  OrderSchema,
+  TimelineItemSchema
+} from '../schemas';
+import {
+  generateClientId,
+  generateOrderId,
+  generateProjectId,
+  generateFileId,
+  generateMessageId
+} from '../utils/idGenerator';
+import { emailNotificationService } from './emailNotificationService';
+
+
+// Helper for deep-cloning values during auditing
+function clone(val: any): any {
+  return val ? JSON.parse(JSON.stringify(val)) : null;
+}
+
+// --- CLIENT SERVICE ---
+export const ClientService = {
+  async listClients(userProfile?: any): Promise<Client[]> {
+    return await ClientRepository.list(userProfile);
+  },
+
+  async getClientById(id: string): Promise<Client | null> {
+    return await ClientRepository.getById(id);
+  },
+
+  async getClientByEmail(email: string): Promise<Client | null> {
+    return await ClientRepository.getByEmail(email);
+  },
+
+  async createClient(clientData: Omit<Client, 'id' | 'projectsCount' | 'createdAt'>): Promise<Client> {
+    const id = generateClientId();
+    const newClient: Client = {
+      ...clientData,
+      id,
+      projectsCount: 0,
+      createdAt: new Date().toISOString()
+    };
+
+    // Run central validation
+    ClientSchema.parse(newClient);
+
+    await ClientRepository.save(newClient);
+
+    // Audit log
+    await AuditService.logAction(
+      'system',
+      'CREATE_CLIENT',
+      `clients/${id}`,
+      null,
+      clone(newClient)
+    );
+
+    return newClient;
+  },
+
+  async updateClient(id: string, updates: Partial<Client>): Promise<Client> {
+    const existing = await ClientRepository.getById(id);
+    if (!existing) throw new Error('Cliente não encontrado.');
+
+    const before = clone(existing);
+    const updatedClient: Client = {
+      ...existing,
+      ...updates,
+      id // Enforce original ID
+    };
+
+    // Run central validation
+    ClientSchema.parse(updatedClient);
+
+    await ClientRepository.save(updatedClient);
+
+    // Audit log
+    await AuditService.logAction(
+      'system',
+      'UPDATE_CLIENT',
+      `clients/${id}`,
+      before,
+      clone(updatedClient)
+    );
+
+    return updatedClient;
+  }
+};
+
+// --- PROJECT SERVICE ---
+export const ProjectService = {
+  async listProjects(): Promise<Project[]> {
+    return await ProjectRepository.list();
+  },
+
+  async getProjectById(id: string): Promise<Project | null> {
+    return await ProjectRepository.getById(id);
+  },
+
+  async createProject(projectData: Omit<Project, 'id' | 'createdAt'>): Promise<Project> {
+    const id = generateProjectId();
+    const newProject: Project = {
+      ...projectData,
+      id,
+      createdAt: new Date().toISOString()
+    };
+
+    // Run central validation
+    ProjectSchema.parse(newProject);
+
+    await ProjectRepository.save(newProject);
+
+    // Update client projectsCount
+    const client = await ClientRepository.getById(projectData.clientId);
+    if (client) {
+      await ClientRepository.save({
+        ...client,
+        projectsCount: client.projectsCount + 1
+      });
+    }
+
+    // Audit log
+    await AuditService.logAction(
+      'system',
+      'CREATE_PROJECT',
+      `projects/${id}`,
+      null,
+      clone(newProject)
+    );
+
+    return newProject;
+  },
+
+  async updateProject(id: string, updates: Partial<Project>): Promise<Project> {
+    const existing = await ProjectRepository.getById(id);
+    if (!existing) throw new Error('Projeto não encontrado.');
+
+    const before = clone(existing);
+    const updatedProject: Project = {
+      ...existing,
+      ...updates,
+      id
+    };
+
+    // Run central validation
+    ProjectSchema.parse(updatedProject);
+
+    await ProjectRepository.save(updatedProject);
+
+    // Audit log
+    await AuditService.logAction(
+      'system',
+      'UPDATE_PROJECT',
+      `projects/${id}`,
+      before,
+      clone(updatedProject)
+    );
+
+    return updatedProject;
+  }
+};
+
+// --- AUDIT SERVICE ---
+export const AuditService = {
+  async logAction(
+    user: string,
+    action: string,
+    resource: string,
+    before: any = null,
+    after: any = null,
+    ip?: string,
+    device?: string
+  ): Promise<AuditLog> {
+    const id = `AUD-${Math.floor(Math.random() * 99999999)}`;
+    const newLog: AuditLog = {
+      id,
+      user,
+      action,
+      resource,
+      before,
+      after,
+      createdAt: new Date().toISOString(),
+      ip,
+      device
+    };
+
+    try {
+      // Run validation
+      AuditLogSchema.parse(newLog);
+
+      await AuditRepository.save(newLog);
+    } catch (error) {
+      console.warn('Falha ao registrar log de auditoria no Firestore:', error);
+    }
+    return newLog;
+  },
+
+  async listLogs(): Promise<AuditLog[]> {
+    return await AuditRepository.list();
+  }
+};
+
+// --- FILE SERVICE ---
+export const FileService = {
+  async uploadFile(fileData: Omit<File, 'id' | 'createdAt'>): Promise<File> {
+    const id = generateFileId();
+    const newFile: File = {
+      ...fileData,
+      id,
+      createdAt: new Date().toISOString()
+    };
+
+    // Run validation
+    FileSchema.parse(newFile);
+
+    await FileRepository.save(newFile);
+
+    // Audit log
+    await AuditService.logAction(
+      fileData.uploadedBy,
+      'UPLOAD_FILE',
+      `files/${id}`,
+      null,
+      clone(newFile)
+    );
+
+    return newFile;
+  },
+
+  async getFileById(id: string): Promise<File | null> {
+    return await FileRepository.getById(id);
+  },
+
+  async listByOrder(orderId: string): Promise<File[]> {
+    return await FileRepository.listByOrder(orderId);
+  },
+
+  async listByProject(projectId: string): Promise<File[]> {
+    return await FileRepository.listByProject(projectId);
+  },
+
+  async deleteFile(id: string, deletedBy: string = 'system'): Promise<void> {
+    const existing = await FileRepository.getById(id);
+    if (!existing) throw new Error('Arquivo não encontrado.');
+
+    await FileRepository.delete(id);
+
+    // Audit log
+    await AuditService.logAction(
+      deletedBy,
+      'DELETE_FILE',
+      `files/${id}`,
+      clone(existing),
+      null
+    );
+  }
+};
+
+// --- MESSAGE SERVICE ---
+export const MessageService = {
+  async sendMessage(
+    sender: string,
+    receiver: string,
+    text: string,
+    type: MessageType = MessageType.TEXT,
+    attachments?: string[]
+  ): Promise<Message> {
+    const id = generateMessageId();
+    const newMessage: Message = {
+      id,
+      sender,
+      receiver,
+      message: text,
+      read: false,
+      attachments,
+      createdAt: new Date().toISOString(),
+      type
+    };
+
+    // Run validation
+    MessageSchema.parse(newMessage);
+
+    await MessageRepository.save(newMessage);
+
+    // Trigger chat email notification (non-blocking)
+    emailNotificationService.sendNewChatMessageEmail(sender, receiver).catch(err => {
+      console.error('Error sending chat email notification:', err);
+    });
+
+    return newMessage;
+  },
+
+  async getChatHistory(userA: string, userB: string): Promise<Message[]> {
+    return await MessageRepository.listChat(userA, userB);
+  },
+
+  async markAsRead(messageIds: string[]): Promise<void> {
+    await MessageRepository.markAsRead(messageIds);
+  }
+};
+
+// --- NOTIFICATION SERVICE ---
+export const NotificationService = {
+  async getUserNotifications(userId: string): Promise<Notification[]> {
+    return await NotificationRepository.listForUser(userId);
+  },
+
+  async markAsRead(notificationId: string): Promise<boolean> {
+    const notif = await NotificationRepository.getById(notificationId);
+    if (!notif) return false;
+
+    notif.isRead = true;
+    await NotificationRepository.save(notif);
+    return true;
+  },
+
+  async sendNotification(notificationData: Omit<Notification, 'id' | 'isRead' | 'createdAt'>): Promise<Notification> {
+    const id = `NOT-${Math.floor(Math.random() * 999999)}`;
+    const newNotif: Notification = {
+      ...notificationData,
+      id,
+      isRead: false,
+      createdAt: new Date().toISOString()
+    };
+
+    // Run validation
+    NotificationSchema.parse(newNotif);
+
+    await NotificationRepository.save(newNotif);
+    return newNotif;
+  }
+};
+
+// --- ORDER SERVICE ---
+export const OrderService = {
+  async listOrders(userProfile?: User | null): Promise<Order[]> {
+    return await OrderRepository.list(userProfile);
+  },
+
+  async getOrderById(id: string): Promise<Order | null> {
+    return await OrderRepository.getById(id);
+  },
+
+  async createOrder(orderData: Omit<Order, 'id' | 'createdAt' | 'lastUpdate'>): Promise<Order> {
+    const id = generateOrderId();
+    const nowStr = new Date().toISOString();
+    const newOrder: Order = {
+      ...orderData,
+      id,
+      createdAt: nowStr,
+      lastUpdate: nowStr
+    };
+
+    // Run validation
+    OrderSchema.parse(newOrder);
+
+    await OrderRepository.save(newOrder);
+
+    // Also trigger in-app notification for administrators
+    NotificationService.sendNotification({
+      userId: 'admin',
+      title: 'Nova Solicitação de OS!',
+      message: `Uma nova Ordem de Serviço (#${id}) foi solicitada por ${newOrder.client} para o projeto: ${newOrder.project}.`,
+      link: id,
+      type: 'info' as any
+    }).catch(err => {
+      console.error('Error saving in-app administrative notification:', err);
+    });
+
+    // Trigger email notification to admin (non-blocking)
+    emailNotificationService.sendAdminNewOrderEmail(
+      id,
+      newOrder.client,
+      new Date(nowStr).toLocaleDateString('pt-BR')
+    ).catch(err => {
+      console.error('Error sending administrative OS notification:', err);
+    });
+
+    // Audit log
+    await AuditService.logAction(
+      'system',
+      'CREATE_ORDER',
+      `orders/${id}`,
+      null,
+      clone(newOrder)
+    );
+
+    return newOrder;
+  },
+
+  async updateOrderProgress(id: string, progress: number): Promise<Order> {
+    const existing = await OrderRepository.getById(id);
+    if (!existing) throw new Error('Ordem de serviço não encontrada.');
+
+    const before = clone(existing);
+    const updated: Order = {
+      ...existing,
+      progress,
+      lastUpdate: new Date().toISOString()
+    };
+
+    // Run validation
+    OrderSchema.parse(updated);
+
+    await OrderRepository.save(updated);
+
+    // Audit log
+    await AuditService.logAction(
+      'system',
+      'UPDATE_ORDER_PROGRESS',
+      `orders/${id}`,
+      before,
+      clone(updated)
+    );
+
+    return updated;
+  },
+
+  async updateOrderFeatured(id: string, featured: boolean, metric?: string): Promise<Order> {
+    const existing = await OrderRepository.getById(id);
+    if (!existing) throw new Error('Ordem de serviço não encontrada.');
+
+    const before = clone(existing);
+    const updated: Order = {
+      ...existing,
+      featured,
+      metric: metric !== undefined ? metric : (existing.metric || ''),
+      lastUpdate: new Date().toISOString()
+    };
+
+    OrderSchema.parse(updated);
+    await OrderRepository.save(updated);
+
+    await AuditService.logAction(
+      'system',
+      'UPDATE_ORDER_FEATURED',
+      `orders/${id}`,
+      before,
+      clone(updated)
+    );
+
+    return updated;
+  },
+
+  async updateOrderStatus(id: string, status: OrderStatus): Promise<Order> {
+    const existing = await OrderRepository.getById(id);
+    if (!existing) throw new Error('Ordem de serviço não encontrada.');
+
+    const before = clone(existing);
+    const nowStr = new Date().toISOString();
+
+    // Create a new timeline item recording status change
+    const timelineId = `TLI-${Math.floor(Math.random() * 999999)}`;
+    const newTimelineItem: TimelineItem = {
+      id: timelineId,
+      status,
+      message: `Status atualizado de ${existing.status} para ${status}`,
+      createdAt: nowStr,
+      createdBy: 'system',
+      internal: false
+    };
+
+    const updated: Order = {
+      ...existing,
+      status,
+      lastUpdate: nowStr,
+      timeline: [...existing.timeline, newTimelineItem]
+    };
+
+    // Run validation
+    OrderSchema.parse(updated);
+
+    await OrderRepository.save(updated);
+
+    // Also trigger in-app notification for the client
+    if (updated.clientId || updated.projectId) {
+      const targetClientUserId = updated.clientId || updated.projectId || '';
+      const statusLabelsBr: Record<string, string> = {
+        execucao: 'Em Execução',
+        analise: 'Em Análise',
+        concluido: 'Concluído',
+        impedido: 'Impedido / Pausado',
+        aguardando_pagamento: 'Aguardando Pagamento'
+      };
+      NotificationService.sendNotification({
+        userId: targetClientUserId,
+        title: 'Atualização no seu Pedido!',
+        message: `Sua Ordem de Serviço #${id} teve o status atualizado para: ${statusLabelsBr[status] || status}.`,
+        link: id,
+        type: 'success' as any
+      }).catch(err => {
+        console.error('Error saving in-app status update notification:', err);
+      });
+    }
+
+    // Trigger email notification for status change to client (non-blocking)
+    emailNotificationService.sendOrderStatusUpdateEmail(
+      id,
+      status,
+      `De ${existing.status} para ${status}`
+    ).catch(err => {
+      console.error('Error sending status update notification to client:', err);
+    });
+
+    // Audit log
+    await AuditService.logAction(
+      'system',
+      'UPDATE_ORDER_STATUS',
+      `orders/${id}`,
+      before,
+      clone(updated)
+    );
+
+    return updated;
+  },
+
+  async addTimelineItem(id: string, itemData: Omit<TimelineItem, 'id' | 'createdAt'>): Promise<Order> {
+    const existing = await OrderRepository.getById(id);
+    if (!existing) throw new Error('Ordem de serviço não encontrada.');
+
+    const before = clone(existing);
+    const nowStr = new Date().toISOString();
+    const timelineId = `TLI-${Math.floor(Math.random() * 999999)}`;
+
+    const newItem: TimelineItem = {
+      ...itemData,
+      id: timelineId,
+      createdAt: nowStr
+    };
+
+    // Validate timeline item
+    TimelineItemSchema.parse(newItem);
+
+    const updated: Order = {
+      ...existing,
+      timeline: [...existing.timeline, newItem],
+      lastUpdate: nowStr
+    };
+
+    // Run validation
+    OrderSchema.parse(updated);
+
+    await OrderRepository.save(updated);
+
+    // Audit log
+    await AuditService.logAction(
+      itemData.createdBy,
+      'ADD_TIMELINE_ITEM',
+      `orders/${id}/timeline/${timelineId}`,
+      before,
+      clone(updated)
+    );
+
+    return updated;
+  },
+
+  async deleteOrder(id: string): Promise<void> {
+    await OrderRepository.delete(id);
+    await AuditService.logAction(
+      'system',
+      'DELETE_ORDER',
+      `orders/${id}`,
+      null,
+      null
+    );
+  },
+
+  async updateOrderResponsible(id: string, responsible: { name: string; role: string; avatar: string }): Promise<Order> {
+    const existing = await OrderRepository.getById(id);
+    if (!existing) throw new Error('Ordem de serviço não encontrada.');
+
+    const before = clone(existing);
+    const updated: Order = {
+      ...existing,
+      responsible: {
+        id: existing.responsible?.id !== undefined ? existing.responsible.id : null,
+        name: responsible.name,
+        role: responsible.role,
+        avatar: responsible.avatar || existing.responsible.avatar || '',
+        quote: existing.responsible.quote || ''
+      },
+      lastUpdate: new Date().toISOString()
+    };
+
+    OrderSchema.parse(updated);
+    await OrderRepository.save(updated);
+
+    await AuditService.logAction(
+      'system',
+      'UPDATE_ORDER_RESPONSIBLE',
+      `orders/${id}`,
+      before,
+      clone(updated)
+    );
+
+    return updated;
+  },
+
+  async updateOrderBudget(
+    id: string, 
+    budget: { 
+      budgetDescription: string; 
+      budgetValue: number; 
+      budgetItems: { description: string; price: number }[];
+      paymentPixKey: string;
+      paymentQrCode: string;
+    }
+  ): Promise<Order> {
+    const existing = await OrderRepository.getById(id);
+    if (!existing) throw new Error('Ordem de serviço não encontrada.');
+
+    const before = clone(existing);
+    const updated: Order = {
+      ...existing,
+      status: OrderStatus.AGUARDANDO_PAGAMENTO,
+      budgetDescription: budget.budgetDescription,
+      budgetValue: budget.budgetValue,
+      budgetItems: budget.budgetItems,
+      paymentPixKey: budget.paymentPixKey,
+      paymentQrCode: budget.paymentQrCode,
+      lastUpdate: new Date().toISOString()
+    };
+
+    OrderSchema.parse(updated);
+    await OrderRepository.save(updated);
+
+    // Trigger email notification for budget and status update to client (non-blocking)
+    emailNotificationService.sendOrderStatusUpdateEmail(
+      id,
+      'aguardando_pagamento',
+      `Orçamento de R$ ${budget.budgetValue} enviado para aprovação e pagamento.`
+    ).catch(err => {
+      console.error('Error sending budget status update notification:', err);
+    });
+
+    await AuditService.logAction(
+      'system',
+      'UPDATE_ORDER_BUDGET',
+      `orders/${id}`,
+      before,
+      clone(updated)
+    );
+
+    return updated;
+  },
+
+  async addOrderFile(id: string, file: any): Promise<Order> {
+    const existing = await OrderRepository.getById(id);
+    if (!existing) throw new Error('Ordem de serviço não encontrada.');
+
+    const before = clone(existing);
+    const updated: Order = {
+      ...existing,
+      files: [...(existing.files || []), file],
+      lastUpdate: new Date().toISOString()
+    };
+
+    OrderSchema.parse(updated);
+    await OrderRepository.save(updated);
+
+    await AuditService.logAction(
+      'system',
+      'ADD_ORDER_FILE',
+      `orders/${id}/files`,
+      before,
+      clone(updated)
+    );
+
+    return updated;
+  }
+};
