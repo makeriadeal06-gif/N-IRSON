@@ -5,7 +5,9 @@ import AppRouter from './routes/AppRouter';
 import ErrorBoundary from './components/ErrorBoundary';
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<AppView>('landing');
+  const [currentView, setCurrentView] = useState<AppView>(() => {
+    return window.location.pathname === '/admin/central-atendimento' ? 'adminSupport' : 'landing';
+  });
 
   // Smooth scroll back to top when switching main views/routes
   useEffect(() => {

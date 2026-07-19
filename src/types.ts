@@ -20,7 +20,7 @@ export * from './enums';
 export * from './entities';
 
 // --- PRESENTATION LAYOUT TYPES ---
-export type AppView = 'landing' | 'portal' | 'dashboard' | 'consulta' | 'about' | 'services' | 'contact' | 'auth';
+export type AppView = 'landing' | 'portal' | 'dashboard' | 'adminSupport' | 'consulta' | 'about' | 'services' | 'contact' | 'auth';
 export type Theme = 'light' | 'dark';
 
 // --- PRESENTATION USER TYPES ---

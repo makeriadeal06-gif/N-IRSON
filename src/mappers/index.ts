@@ -307,9 +307,11 @@ export const MessageMapper = {
 
 export const ConversationMapper = {
   toDomain(raw: Record<string, any>, id: string): Conversation {
+    const type = raw.type === 'support' ? 'support' : 'order';
     return {
       conversationId: raw.conversationId || id,
-      orderId: raw.orderId || id,
+      type,
+      orderId: raw.orderId || (type === 'order' ? id : null),
       clientId: raw.clientId || '',
       adminId: raw.adminId || '',
       status: raw.status === 'closed' ? 'closed' : 'active',
@@ -327,6 +329,7 @@ export const ConversationMapper = {
   toFirestore(domain: Conversation): Record<string, any> {
     return deepCleanUndefined({
       conversationId: domain.conversationId,
+      type: domain.type,
       orderId: domain.orderId,
       clientId: domain.clientId,
       adminId: domain.adminId,

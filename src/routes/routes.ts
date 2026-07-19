@@ -60,5 +60,13 @@ export const APP_ROUTES: RouteConfig[] = [
     layout: 'admin',
     rolesAllowed: ['admin', 'coordinator'],
     isPublic: false
+  },
+  {
+    path: '/admin/central-atendimento',
+    view: 'adminSupport',
+    label: 'Central de Atendimento Admin',
+    layout: 'admin',
+    rolesAllowed: ['admin'],
+    isPublic: false
   }
 ];

@@ -101,11 +101,13 @@ export interface Message {
 }
 
 export type ConversationStatus = 'active' | 'closed';
+export type ConversationType = 'order' | 'support';
 export type ChatSenderType = 'client' | 'admin';
 
 export interface Conversation {
   conversationId: string;
-  orderId: string;
+  type: ConversationType;
+  orderId: string | null;
   clientId: string;
   adminId: string;
   status: ConversationStatus;

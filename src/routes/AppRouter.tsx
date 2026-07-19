@@ -3,6 +3,7 @@ import PublicLayout from '../layouts/PublicLayout';
 import LandingPage from '../pages/LandingPage';
 import ClientPortal from '../pages/ClientPortal';
 import Dashboard from '../pages/Dashboard';
+import AdminSupportCenter from '../pages/AdminSupportCenter';
 import ConsultaPublica from '../pages/ConsultaPublica';
 import AuthPage from '../pages/AuthPage';
 import { ProtectedRoute, GuestRoute, AdminRoute } from '../components/guards';
@@ -39,6 +40,13 @@ export default function AppRouter({ currentView, onViewChange }: AppRouterProps)
       return (
         <AdminRoute onViewChange={onViewChange}>
           <Dashboard onViewChange={onViewChange} />
+        </AdminRoute>
+      );
+
+    case 'adminSupport':
+      return (
+        <AdminRoute onViewChange={onViewChange}>
+          <AdminSupportCenter onViewChange={onViewChange} />
         </AdminRoute>
       );
 

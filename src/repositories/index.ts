@@ -652,6 +652,7 @@ export const ChatRepository = {
     const nowStr = new Date().toISOString();
     const conversation: Conversation = {
       conversationId: orderId,
+      type: 'order',
       orderId,
       clientId,
       adminId,
@@ -682,6 +683,45 @@ export const ChatRepository = {
     }
   },
 
+  async createSupportConversation(clientId: string, adminId: string): Promise<Conversation> {
+    const existing = await this.getSupportConversationByClientId(clientId);
+    if (existing) return existing;
+
+    const nowStr = new Date().toISOString();
+    const conversationId = `support-${clientId}`;
+    const conversation: Conversation = {
+      conversationId,
+      type: 'support',
+      orderId: null,
+      clientId,
+      adminId,
+      status: 'active',
+      createdAt: nowStr,
+      updatedAt: nowStr,
+      lastMessage: null,
+      lastMessageAt: null,
+      lastSenderId: null,
+      unreadCountClient: 0,
+      unreadCountAdmin: 0,
+      isArchived: false,
+    };
+
+    try {
+      const data = ConversationMapper.toFirestore(conversation);
+      const ref = getDocRef('conversations', conversation.conversationId);
+      if (!ref) {
+        fallbackDb.conversations[conversation.conversationId] = data;
+        return conversation;
+      }
+      await setDoc(ref, data);
+      return conversation;
+    } catch (error) {
+      console.warn(`[Resilient DB] ChatRepository.createSupportConversation falhou, usando backup local:`, error);
+      fallbackDb.conversations[conversation.conversationId] = ConversationMapper.toFirestore(conversation);
+      return conversation;
+    }
+  },
+
   async getConversationByOrderId(orderId: string): Promise<Conversation | null> {
     try {
       const directRef = getDocRef('conversations', orderId);
@@ -693,7 +733,8 @@ export const ChatRepository = {
 
       const directSnapshot = await getDoc(directRef);
       if (directSnapshot.exists()) {
-        return ConversationMapper.toDomain(directSnapshot.data() as Record<string, any>, directSnapshot.id);
+        const conversation = ConversationMapper.toDomain(directSnapshot.data() as Record<string, any>, directSnapshot.id);
+        return conversation.type === 'order' ? conversation : null;
       }
 
       const col = getCollectionRef('conversations');
@@ -707,6 +748,37 @@ export const ChatRepository = {
       console.warn(`[Resilient DB] ChatRepository.getConversationByOrderId falhou, usando backup local:`, error);
       const found = Object.entries(fallbackDb.conversations)
         .find(([_, raw]) => raw.orderId === orderId);
+      return found ? ConversationMapper.toDomain(found[1], found[0]) : null;
+    }
+  },
+
+  async getSupportConversationByClientId(clientId: string): Promise<Conversation | null> {
+    try {
+      const directId = `support-${clientId}`;
+      const directRef = getDocRef('conversations', directId);
+      if (!directRef) {
+        const found = Object.entries(fallbackDb.conversations)
+          .find(([_, raw]) => raw.type === 'support' && raw.clientId === clientId);
+        return found ? ConversationMapper.toDomain(found[1], found[0]) : null;
+      }
+
+      const directSnapshot = await getDoc(directRef);
+      if (directSnapshot.exists()) {
+        const conversation = ConversationMapper.toDomain(directSnapshot.data() as Record<string, any>, directSnapshot.id);
+        return conversation.type === 'support' ? conversation : null;
+      }
+
+      const col = getCollectionRef('conversations');
+      if (!col) return null;
+      const q = query(col, where('type', '==', 'support'), where('clientId', '==', clientId));
+      const snapshot = await getDocs(q);
+      if (snapshot.empty) return null;
+      const firstDoc = snapshot.docs[0];
+      return ConversationMapper.toDomain(firstDoc.data() as Record<string, any>, firstDoc.id);
+    } catch (error) {
+      console.warn(`[Resilient DB] ChatRepository.getSupportConversationByClientId falhou, usando backup local:`, error);
+      const found = Object.entries(fallbackDb.conversations)
+        .find(([_, raw]) => raw.type === 'support' && raw.clientId === clientId);
       return found ? ConversationMapper.toDomain(found[1], found[0]) : null;
     }
   },

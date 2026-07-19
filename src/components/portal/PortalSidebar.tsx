@@ -24,7 +24,7 @@ export default function PortalSidebar({
   const menuItems = [
     { id: 'dashboard', label: 'Painel Geral', icon: LayoutDashboard },
     { id: 'orders', label: 'Minhas Ordens', icon: FileText },
-    { id: 'chat', label: 'Mensagens', icon: MessageSquare },
+    { id: 'chat', label: 'Central de Atendimento', icon: MessageSquare },
     { id: 'profile', label: 'Meu Perfil', icon: User },
     { id: 'settings', label: 'Configurações', icon: Settings },
   ] as const;

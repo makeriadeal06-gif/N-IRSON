@@ -361,8 +361,18 @@ export const ChatService = {
     return conversation;
   },
 
+  async createSupportConversation(clientId: string, adminId: string): Promise<Conversation> {
+    const conversation = await ChatRepository.createSupportConversation(clientId, adminId);
+    ConversationSchema.parse(conversation);
+    return conversation;
+  },
+
   async getConversationByOrderId(orderId: string): Promise<Conversation | null> {
     return await ChatRepository.getConversationByOrderId(orderId);
+  },
+
+  async getSupportConversationByClientId(clientId: string): Promise<Conversation | null> {
+    return await ChatRepository.getSupportConversationByClientId(clientId);
   },
 
   async sendMessage(

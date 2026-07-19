@@ -101,7 +101,8 @@ export const MessageSchema = z.object({
 
 export const ConversationSchema = z.object({
   conversationId: z.string().min(1),
-  orderId: z.string().min(1),
+  type: z.enum(['order', 'support']).default('order'),
+  orderId: z.string().min(1).nullable(),
   clientId: z.string(),
   adminId: z.string(),
   status: z.enum(['active', 'closed']),
@@ -113,6 +114,21 @@ export const ConversationSchema = z.object({
   unreadCountClient: z.number().int().nonnegative(),
   unreadCountAdmin: z.number().int().nonnegative(),
   isArchived: z.boolean(),
+}).superRefine((conversation, ctx) => {
+  if (conversation.type === 'order' && !conversation.orderId) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['orderId'],
+      message: 'Conversas de Ordem de Serviço exigem orderId.',
+    });
+  }
+  if (conversation.type === 'support' && !conversation.clientId) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['clientId'],
+      message: 'Conversas de suporte exigem clientId.',
+    });
+  }
 });
 
 export const ChatMessageSchema = z.object({
