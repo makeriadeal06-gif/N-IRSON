@@ -12,6 +12,7 @@ import {
   NotificationRepository,
   FileRepository,
   MessageRepository,
+  ChatRepository,
   SettingsRepository,
   AuditRepository
 } from '../repositories';
@@ -22,6 +23,9 @@ import {
   Service,
   File,
   Message,
+  Conversation,
+  ChatMessage,
+  ChatSenderType,
   Notification,
   AuditLog,
   Settings,
@@ -45,6 +49,8 @@ import {
   ServiceSchema,
   FileSchema,
   MessageSchema,
+  ConversationSchema,
+  ChatMessageSchema,
   NotificationSchema,
   AuditLogSchema,
   SettingsSchema,
@@ -347,6 +353,73 @@ export const MessageService = {
   }
 };
 
+// --- CHAT SERVICE ---
+export const ChatService = {
+  async createConversation(orderId: string, clientId: string, adminId: string): Promise<Conversation> {
+    const conversation = await ChatRepository.createConversation(orderId, clientId, adminId);
+    ConversationSchema.parse(conversation);
+    return conversation;
+  },
+
+  async getConversationByOrderId(orderId: string): Promise<Conversation | null> {
+    return await ChatRepository.getConversationByOrderId(orderId);
+  },
+
+  async sendMessage(
+    conversationId: string,
+    senderId: string,
+    senderType: ChatSenderType,
+    text: string,
+    attachments: string[] = []
+  ): Promise<ChatMessage> {
+    const conversation = await ChatRepository.getConversationById(conversationId);
+    if (!conversation) throw new Error('Conversa não encontrada.');
+
+    const message: ChatMessage = {
+      messageId: generateMessageId(),
+      conversationId,
+      senderId,
+      senderType,
+      text,
+      attachments,
+      createdAt: new Date().toISOString(),
+      editedAt: null,
+      deletedAt: null,
+      read: false,
+      readAt: null,
+    };
+
+    ChatMessageSchema.parse(message);
+    await ChatRepository.sendMessage(message);
+    return message;
+  },
+
+  async listMessages(conversationId: string): Promise<ChatMessage[]> {
+    return await ChatRepository.listMessages(conversationId);
+  },
+
+  async updateConversationMetadata(conversationId: string, message: ChatMessage): Promise<void> {
+    ChatMessageSchema.parse(message);
+    await ChatRepository.updateConversationMetadata(conversationId, message);
+  },
+
+  listenToConversation(
+    conversationId: string,
+    onNext: (conversation: Conversation | null) => void,
+    onError?: (error: Error) => void
+  ) {
+    return ChatRepository.listenToConversation(conversationId, onNext, onError);
+  },
+
+  listenToMessages(
+    conversationId: string,
+    onNext: (messages: ChatMessage[]) => void,
+    onError?: (error: Error) => void
+  ) {
+    return ChatRepository.listenToMessages(conversationId, onNext, onError);
+  }
+};
+
 // --- NOTIFICATION SERVICE ---
 export const NotificationService = {
   async getUserNotifications(userId: string): Promise<Notification[]> {
@@ -403,6 +476,12 @@ export const OrderService = {
     OrderSchema.parse(newOrder);
 
     await OrderRepository.save(newOrder);
+
+    await ChatService.createConversation(
+      newOrder.id,
+      newOrder.clientId || '',
+      newOrder.responsible?.id || 'admin'
+    );
 
     // Also trigger in-app notification for administrators
     NotificationService.sendNotification({

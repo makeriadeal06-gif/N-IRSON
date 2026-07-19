@@ -100,6 +100,39 @@ export interface Message {
   type: MessageType;
 }
 
+export type ConversationStatus = 'active' | 'closed';
+export type ChatSenderType = 'client' | 'admin';
+
+export interface Conversation {
+  conversationId: string;
+  orderId: string;
+  clientId: string;
+  adminId: string;
+  status: ConversationStatus;
+  createdAt: string | Date;
+  updatedAt: string | Date;
+  lastMessage: string | null;
+  lastMessageAt: string | Date | null;
+  lastSenderId: string | null;
+  unreadCountClient: number;
+  unreadCountAdmin: number;
+  isArchived: boolean;
+}
+
+export interface ChatMessage {
+  messageId: string;
+  conversationId: string;
+  senderId: string;
+  senderType: ChatSenderType;
+  text: string;
+  attachments: string[];
+  createdAt: string | Date;
+  editedAt: string | Date | null;
+  deletedAt: string | Date | null;
+  read: boolean;
+  readAt: string | Date | null;
+}
+
 export interface Notification {
   id: string;
   userId: string;

@@ -13,8 +13,10 @@ import {
   query,
   where,
   orderBy,
+  onSnapshot,
   CollectionReference,
-  DocumentReference
+  DocumentReference,
+  Unsubscribe
 } from 'firebase/firestore';
 import { db, auth } from '../services/firebase';
 import {
@@ -24,6 +26,8 @@ import {
   Service,
   File,
   Message,
+  Conversation,
+  ChatMessage,
   Notification,
   AuditLog,
   Settings,
@@ -36,6 +40,8 @@ import {
   ServiceMapper,
   FileMapper,
   MessageMapper,
+  ConversationMapper,
+  ChatMessageMapper,
   NotificationMapper,
   AuditLogMapper,
   SettingsMapper,
@@ -51,6 +57,8 @@ const fallbackDb: Record<string, Record<string, any>> = {
   services: {},
   files: {},
   messages: {},
+  conversations: {},
+  conversation_messages: {},
   notifications: {},
   audit_logs: {},
   settings: {},
@@ -632,6 +640,203 @@ export const MessageRepository = {
     } catch (error) {
       console.warn(`[Resilient DB] MessageRepository.markAsRead falhou, ignorando erro:`, error);
     }
+  }
+};
+
+// --- CHAT REPOSITORY ---
+export const ChatRepository = {
+  async createConversation(orderId: string, clientId: string, adminId: string): Promise<Conversation> {
+    const existing = await this.getConversationByOrderId(orderId);
+    if (existing) return existing;
+
+    const nowStr = new Date().toISOString();
+    const conversation: Conversation = {
+      conversationId: orderId,
+      orderId,
+      clientId,
+      adminId,
+      status: 'active',
+      createdAt: nowStr,
+      updatedAt: nowStr,
+      lastMessage: null,
+      lastMessageAt: null,
+      lastSenderId: null,
+      unreadCountClient: 0,
+      unreadCountAdmin: 0,
+      isArchived: false,
+    };
+
+    try {
+      const data = ConversationMapper.toFirestore(conversation);
+      const ref = getDocRef('conversations', conversation.conversationId);
+      if (!ref) {
+        fallbackDb.conversations[conversation.conversationId] = data;
+        return conversation;
+      }
+      await setDoc(ref, data);
+      return conversation;
+    } catch (error) {
+      console.warn(`[Resilient DB] ChatRepository.createConversation falhou, usando backup local:`, error);
+      fallbackDb.conversations[conversation.conversationId] = ConversationMapper.toFirestore(conversation);
+      return conversation;
+    }
+  },
+
+  async getConversationByOrderId(orderId: string): Promise<Conversation | null> {
+    try {
+      const directRef = getDocRef('conversations', orderId);
+      if (!directRef) {
+        const found = Object.entries(fallbackDb.conversations)
+          .find(([_, raw]) => raw.orderId === orderId);
+        return found ? ConversationMapper.toDomain(found[1], found[0]) : null;
+      }
+
+      const directSnapshot = await getDoc(directRef);
+      if (directSnapshot.exists()) {
+        return ConversationMapper.toDomain(directSnapshot.data() as Record<string, any>, directSnapshot.id);
+      }
+
+      const col = getCollectionRef('conversations');
+      if (!col) return null;
+      const q = query(col, where('orderId', '==', orderId));
+      const snapshot = await getDocs(q);
+      if (snapshot.empty) return null;
+      const firstDoc = snapshot.docs[0];
+      return ConversationMapper.toDomain(firstDoc.data() as Record<string, any>, firstDoc.id);
+    } catch (error) {
+      console.warn(`[Resilient DB] ChatRepository.getConversationByOrderId falhou, usando backup local:`, error);
+      const found = Object.entries(fallbackDb.conversations)
+        .find(([_, raw]) => raw.orderId === orderId);
+      return found ? ConversationMapper.toDomain(found[1], found[0]) : null;
+    }
+  },
+
+  async getConversationById(conversationId: string): Promise<Conversation | null> {
+    try {
+      const ref = getDocRef('conversations', conversationId);
+      if (!ref) {
+        const raw = fallbackDb.conversations[conversationId];
+        return raw ? ConversationMapper.toDomain(raw, conversationId) : null;
+      }
+      const snapshot = await getDoc(ref);
+      if (!snapshot.exists()) return null;
+      return ConversationMapper.toDomain(snapshot.data() as Record<string, any>, snapshot.id);
+    } catch (error) {
+      console.warn(`[Resilient DB] ChatRepository.getConversationById falhou, usando backup local:`, error);
+      const raw = fallbackDb.conversations[conversationId];
+      return raw ? ConversationMapper.toDomain(raw, conversationId) : null;
+    }
+  },
+
+  async sendMessage(message: ChatMessage): Promise<void> {
+    try {
+      const data = ChatMessageMapper.toFirestore(message);
+      if (!db) {
+        fallbackDb.conversation_messages[`${message.conversationId}/${message.messageId}`] = data;
+        await this.updateConversationMetadata(message.conversationId, message);
+        return;
+      }
+      const ref = doc(db, 'conversations', message.conversationId, 'messages', message.messageId);
+      await setDoc(ref, data);
+      await this.updateConversationMetadata(message.conversationId, message);
+    } catch (error) {
+      console.warn(`[Resilient DB] ChatRepository.sendMessage falhou, usando backup local:`, error);
+      fallbackDb.conversation_messages[`${message.conversationId}/${message.messageId}`] = ChatMessageMapper.toFirestore(message);
+      await this.updateConversationMetadata(message.conversationId, message);
+    }
+  },
+
+  async listMessages(conversationId: string): Promise<ChatMessage[]> {
+    try {
+      if (!db) {
+        return Object.entries(fallbackDb.conversation_messages)
+          .filter(([key]) => key.startsWith(`${conversationId}/`))
+          .map(([key, raw]) => ChatMessageMapper.toDomain(raw, key.split('/')[1]))
+          .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+      }
+      const messagesCol = collection(db, 'conversations', conversationId, 'messages');
+      const q = query(messagesCol, orderBy('createdAt', 'asc'));
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map(docSnap => ChatMessageMapper.toDomain(docSnap.data() as Record<string, any>, docSnap.id));
+    } catch (error) {
+      console.warn(`[Resilient DB] ChatRepository.listMessages falhou, usando backup local:`, error);
+      return Object.entries(fallbackDb.conversation_messages)
+        .filter(([key]) => key.startsWith(`${conversationId}/`))
+        .map(([key, raw]) => ChatMessageMapper.toDomain(raw, key.split('/')[1]))
+        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    }
+  },
+
+  async updateConversationMetadata(conversationId: string, message: ChatMessage): Promise<void> {
+    const existing = await this.getConversationById(conversationId);
+    if (!existing) return;
+
+    const updated: Conversation = {
+      ...existing,
+      lastMessage: message.text,
+      lastMessageAt: message.createdAt,
+      lastSenderId: message.senderId,
+      updatedAt: message.createdAt,
+      unreadCountClient: message.senderType === 'admin'
+        ? existing.unreadCountClient + 1
+        : existing.unreadCountClient,
+      unreadCountAdmin: message.senderType === 'client'
+        ? existing.unreadCountAdmin + 1
+        : existing.unreadCountAdmin,
+    };
+
+    try {
+      const data = ConversationMapper.toFirestore(updated);
+      const ref = getDocRef('conversations', conversationId);
+      if (!ref) {
+        fallbackDb.conversations[conversationId] = data;
+        return;
+      }
+      await setDoc(ref, data, { merge: true });
+    } catch (error) {
+      console.warn(`[Resilient DB] ChatRepository.updateConversationMetadata falhou, usando backup local:`, error);
+      fallbackDb.conversations[conversationId] = ConversationMapper.toFirestore(updated);
+    }
+  },
+
+  listenToConversation(
+    conversationId: string,
+    onNext: (conversation: Conversation | null) => void,
+    onError?: (error: Error) => void
+  ): Unsubscribe {
+    const ref = getDocRef('conversations', conversationId);
+    if (!ref) {
+      const raw = fallbackDb.conversations[conversationId];
+      onNext(raw ? ConversationMapper.toDomain(raw, conversationId) : null);
+      return () => undefined;
+    }
+    return onSnapshot(
+      ref,
+      snapshot => onNext(snapshot.exists() ? ConversationMapper.toDomain(snapshot.data() as Record<string, any>, snapshot.id) : null),
+      error => onError?.(error)
+    );
+  },
+
+  listenToMessages(
+    conversationId: string,
+    onNext: (messages: ChatMessage[]) => void,
+    onError?: (error: Error) => void
+  ): Unsubscribe {
+    if (!db) {
+      const messages = Object.entries(fallbackDb.conversation_messages)
+        .filter(([key]) => key.startsWith(`${conversationId}/`))
+        .map(([key, raw]) => ChatMessageMapper.toDomain(raw, key.split('/')[1]))
+        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+      onNext(messages);
+      return () => undefined;
+    }
+    const messagesCol = collection(db, 'conversations', conversationId, 'messages');
+    const q = query(messagesCol, orderBy('createdAt', 'asc'));
+    return onSnapshot(
+      q,
+      snapshot => onNext(snapshot.docs.map(docSnap => ChatMessageMapper.toDomain(docSnap.data() as Record<string, any>, docSnap.id))),
+      error => onError?.(error)
+    );
   }
 };
 

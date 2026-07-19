@@ -6,19 +6,19 @@ import {
   DollarSign, CreditCard, X, Trash2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Order, File as DomainFile, TimelineItem } from '../../entities';
+import { Order, File as DomainFile, TimelineItem, Conversation, ChatMessage } from '../../entities';
 import { OrderStatus, Priority } from '../../enums';
 import { OrderMapper } from '../../mappers';
 import { useToast } from '../../hooks/useToast';
 import { useAuth } from '../../hooks/useAuth';
 import { db } from '../../services/firebase';
 import { 
-  collection, query, where, onSnapshot, doc, setDoc, updateDoc, arrayUnion 
+  onSnapshot, doc, updateDoc, arrayUnion 
 } from 'firebase/firestore';
-import { generateMessageId, formatOrderId } from '../../utils/idGenerator';
+import { formatOrderId } from '../../utils/idGenerator';
 import { orderService } from '../../services/orderService';
+import { ChatService } from '../../services/domainServices';
 import { cloudinaryService } from '../../services/cloudinary';
-import { emailNotificationService } from '../../services/emailNotificationService';
 import { sendLocalPaymentEmail } from '../../utils/emailService';
 import DeleteConfirmationModal from '../DeleteConfirmationModal';
 
@@ -46,10 +46,17 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
   const [localInstallments, setLocalInstallments] = useState<number>(1);
   
   // Chat state
-  const [orderMessages, setOrderMessages] = useState<any[]>([]);
+  const [orderMessages, setOrderMessages] = useState<ChatMessage[]>([]);
+  const [conversationData, setConversationData] = useState<Conversation | null>(null);
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const [messageText, setMessageText] = useState('');
   const [isSendingMessage, setIsSendingMessage] = useState(false);
+  const [isChatInitializing, setIsChatInitializing] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatMessagesRef = useRef<HTMLDivElement>(null);
+  const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const shouldAutoScrollChatRef = useRef(true);
 
   // File Upload states
   const [isDragActive, setIsDragActive] = useState(false);
@@ -69,53 +76,113 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
     return () => unsub();
   }, [initialOrder.id]);
 
-  // Sync chat messages for this order in real-time
+  // Sync chat messages for this order using the chat architecture listeners.
   useEffect(() => {
-    if (!db || !user || !order.id) return;
+    if (!user || !order.id) return;
 
-    const messagesCol = collection(db, 'messages');
-    
-    // Subscribe to sender and receiver to capture both directions
-    const qSent = query(messagesCol, where('sender', '==', user.id));
-    const qReceived = query(messagesCol, where('receiver', '==', user.id));
+    let cancelled = false;
+    let unsubscribeConversation: (() => void) | undefined;
+    let unsubscribeMessages: (() => void) | undefined;
 
-    let sentMsgs: any[] = [];
-    let receivedMsgs: any[] = [];
+    const setupChat = async () => {
+      try {
+        setIsChatInitializing(true);
+        setChatError(null);
+        let conversation = await ChatService.getConversationByOrderId(order.id);
 
-    const handleMergeMessages = () => {
-      const mergedMap = new Map<string, any>();
-      sentMsgs.forEach(m => mergedMap.set(m.id, m));
-      receivedMsgs.forEach(m => mergedMap.set(m.id, m));
+        if (!conversation) {
+          conversation = await ChatService.createConversation(
+            order.id,
+            order.clientId || '',
+            order.responsible?.id || 'admin'
+          );
+        }
 
-      const filtered = Array.from(mergedMap.values())
-        .filter(m => m.orderId === order.id)
-        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+        if (cancelled) return;
 
-      setOrderMessages(filtered);
+        setConversationData(conversation);
+        setConversationId(conversation.conversationId);
+        unsubscribeConversation = ChatService.listenToConversation(
+          conversation.conversationId,
+          updatedConversation => {
+            if (updatedConversation) {
+              setConversationData(updatedConversation);
+              setConversationId(updatedConversation.conversationId);
+            }
+          },
+          error => console.error('Error listening to conversation:', error)
+        );
+
+        unsubscribeMessages = ChatService.listenToMessages(
+          conversation.conversationId,
+          messages => setOrderMessages(messages),
+          error => console.error('Error listening to chat messages:', error)
+        );
+      } catch (error) {
+        console.error('Error initializing order chat:', error);
+        setChatError('Não foi possível preparar a conversa desta Ordem de Serviço.');
+      } finally {
+        if (!cancelled) {
+          setIsChatInitializing(false);
+        }
+      }
     };
 
-    const unsubSent = onSnapshot(qSent, (snap) => {
-      sentMsgs = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-      handleMergeMessages();
-    });
-
-    const unsubReceived = onSnapshot(qReceived, (snap) => {
-      receivedMsgs = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-      handleMergeMessages();
-    });
+    setupChat();
 
     return () => {
-      unsubSent();
-      unsubReceived();
+      cancelled = true;
+      unsubscribeConversation?.();
+      unsubscribeMessages?.();
     };
-  }, [user, order.id]);
+  }, [user, order.id, order.clientId, order.responsible?.id]);
+
+  useEffect(() => {
+    if (activeTab !== 'messages' || !db || !user || !conversationId) return;
+
+    const unreadIncomingMessages = orderMessages.filter(
+      msg => !msg.read && msg.senderId !== user.id
+    );
+
+    const unreadField = isAdmin ? 'unreadCountAdmin' : 'unreadCountClient';
+    const nowStr = new Date().toISOString();
+
+    const hasUnreadCounter = conversationData
+      ? (isAdmin ? conversationData.unreadCountAdmin : conversationData.unreadCountClient) > 0
+      : false;
+
+    if (unreadIncomingMessages.length === 0 && !hasUnreadCounter) return;
+
+    const updates = unreadIncomingMessages.map(msg =>
+      updateDoc(doc(db, 'conversations', conversationId, 'messages', msg.messageId), {
+        read: true,
+        readAt: nowStr,
+      })
+    );
+
+    updates.push(updateDoc(doc(db, 'conversations', conversationId), {
+      [unreadField]: 0,
+    }));
+
+    Promise.all(updates).catch(error => {
+      console.error('Error marking chat messages as read:', error);
+    });
+  }, [activeTab, conversationData, conversationId, isAdmin, orderMessages, user]);
 
   // Scroll to bottom of chat
   useEffect(() => {
-    if (activeTab === 'messages') {
+    if (activeTab === 'messages' && shouldAutoScrollChatRef.current) {
       chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [orderMessages, activeTab]);
+
+  const handleChatScroll = () => {
+    const container = chatMessagesRef.current;
+    if (!container) return;
+
+    const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+    shouldAutoScrollChatRef.current = distanceFromBottom < 80;
+  };
 
   const handleDownload = (file: DomainFile | any) => {
     addToast({
@@ -128,50 +195,36 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
   // Chat message submit
   const handleSendMessage = async (e: FormEvent) => {
     e.preventDefault();
-    if (!messageText.trim() || !db || !user || isSendingMessage) return;
+    if (!messageText.trim() || !user || isSendingMessage || isChatInitializing || chatError) return;
 
     const text = messageText.trim();
-    setMessageText('');
     setIsSendingMessage(true);
+    shouldAutoScrollChatRef.current = true;
 
     try {
-      const msgId = generateMessageId();
-      // Target technician as receiver, or fallback to central administrator
-      const receiverId = order.responsible?.id || 'admin_user_id';
+      let targetConversationId = conversationId;
 
-      const payload = {
-        id: msgId,
-        sender: user.id,
-        senderName: user.name || 'Cliente',
-        receiver: receiverId,
-        message: text,
-        read: false,
-        createdAt: new Date().toISOString(),
-        type: 'text',
-        orderId: order.id,
-      };
+      if (!targetConversationId) {
+        let conversation = await ChatService.getConversationByOrderId(order.id);
+        if (!conversation) {
+          conversation = await ChatService.createConversation(
+            order.id,
+            order.clientId || '',
+            order.responsible?.id || 'admin'
+          );
+        }
+        targetConversationId = conversation.conversationId;
+        setConversationId(targetConversationId);
+      }
 
-      await setDoc(doc(db, 'messages', msgId), payload);
+      await ChatService.sendMessage(
+        targetConversationId,
+        user.id,
+        isAdmin ? 'admin' : 'client',
+        text
+      );
 
-      // Trigger chat email notification (non-blocking)
-      emailNotificationService.sendNewChatMessageEmail(user.id, receiverId).catch(err => {
-        console.error('Error sending chat email notification:', err);
-      });
-
-      // Create a non-internal timeline activity record directly inside order
-      const newTimelineItem: TimelineItem = {
-        id: `TL-MSG-${Date.now()}`,
-        status: order.status,
-        message: `Cliente enviou uma mensagem técnica: "${text.substring(0, 45)}${text.length > 45 ? '...' : ''}"`,
-        createdAt: new Date().toISOString(),
-        createdBy: user.name || 'Cliente',
-        internal: false,
-      };
-
-      await updateDoc(doc(db, 'orders', order.id), {
-        timeline: arrayUnion(newTimelineItem),
-        lastUpdate: new Date().toISOString()
-      });
+      setMessageText('');
 
     } catch (err) {
       console.error('Error sending message:', err);
@@ -182,6 +235,7 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
       });
     } finally {
       setIsSendingMessage(false);
+      messageInputRef.current?.focus();
     }
   };
 
@@ -362,8 +416,27 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
     }
   };
 
+  const formatLastActivity = (dateVal: any) => {
+    const date = parseDate(dateVal);
+    if (!date || isNaN(date.getTime())) return 'Sem atividade';
+
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    const dateKey = date.toDateString();
+    if (dateKey === today.toDateString()) return `Hoje ${formatTime(dateVal)}`;
+    if (dateKey === yesterday.toDateString()) return `Ontem ${formatTime(dateVal)}`;
+    return formatDate(dateVal);
+  };
+
   const statusInfo = getStatusDetails(order.status);
   const priorityInfo = getPriorityLabel(order.priority);
+  const chatUnreadCount = conversationData
+    ? (isAdmin ? conversationData.unreadCountAdmin : conversationData.unreadCountClient)
+    : 0;
+  const lastChatMessage = conversationData?.lastMessage || orderMessages[orderMessages.length - 1]?.text || 'Nenhuma mensagem ainda';
+  const lastChatActivity = formatLastActivity(conversationData?.lastMessageAt || orderMessages[orderMessages.length - 1]?.createdAt);
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -418,13 +491,18 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`px-4 py-2 rounded-full text-xs transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                className={`px-4 py-2 rounded-full text-xs transition-all duration-200 cursor-pointer whitespace-nowrap flex items-center gap-2 ${
                   isActive 
                     ? 'bg-neutral-800/80 text-white font-semibold' 
                     : 'text-neutral-500 hover:text-neutral-300'
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                {tab.id === 'messages' && chatUnreadCount > 0 && (
+                  <span className="min-w-5 h-5 px-1.5 rounded-full bg-white text-black text-[10px] font-mono font-bold flex items-center justify-center">
+                    {chatUnreadCount > 9 ? '9+' : chatUnreadCount}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -970,37 +1048,106 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
 
             {/* TAB 4: MENSAGENS */}
             {activeTab === 'messages' && (
-              <div className="flex flex-col h-[400px]">
-                <div className="flex justify-between items-center mb-2">
-                  <h3 className="text-base font-bold text-white tracking-wide">
-                    Suporte & Notas da OS
-                  </h3>
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded border border-emerald-500/10">
-                    CANAL EXCLUSIVO DA {formatOrderId(order.id)}
-                  </span>
+              <div className="flex flex-col h-[460px]">
+                <div className="mb-4 rounded-2xl border border-neutral-900/60 bg-neutral-950/50 p-4 overflow-hidden">
+                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <div>
+                      <h3 className="text-base font-bold text-white tracking-wide flex items-center gap-2">
+                        <MessageSquare size={16} className="text-primary" />
+                        Chat da Ordem de Serviço
+                      </h3>
+                      <p className="text-[10px] text-neutral-500 font-mono mt-1 uppercase tracking-wider">
+                        Conversa vinculada permanentemente à OS
+                      </p>
+                    </div>
+
+                    <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded border border-emerald-500/10 self-start md:self-auto">
+                      CANAL EXCLUSIVO DA {formatOrderId(order.id)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+                    <div className="bg-black/30 border border-neutral-900/70 rounded-xl px-3 py-2">
+                      <span className="text-[9px] font-mono text-neutral-500 uppercase tracking-wider block mb-1">
+                        Ordem de Serviço
+                      </span>
+                      <span className="text-xs font-bold text-white">{formatOrderId(order.id)}</span>
+                    </div>
+
+                    <div className="bg-black/30 border border-neutral-900/70 rounded-xl px-3 py-2">
+                      <span className="text-[9px] font-mono text-neutral-500 uppercase tracking-wider block mb-1">
+                        Equipamento
+                      </span>
+                      <span className="text-xs font-bold text-white line-clamp-1">
+                        {order.project || 'Equipamento não informado'}
+                      </span>
+                    </div>
+
+                    <div className="bg-black/30 border border-neutral-900/70 rounded-xl px-3 py-2">
+                      <span className="text-[9px] font-mono text-neutral-500 uppercase tracking-wider block mb-1">
+                        Status Atual
+                      </span>
+                      <span className={`text-xs font-bold ${statusInfo.text}`}>{statusInfo.label}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                    <div className="bg-black/30 border border-neutral-900/70 rounded-xl px-3 py-2">
+                      <span className="text-[9px] font-mono text-neutral-500 uppercase tracking-wider block mb-1">
+                        Última mensagem
+                      </span>
+                      <span className="text-xs text-neutral-300 line-clamp-1">{lastChatMessage}</span>
+                    </div>
+
+                    <div className="bg-black/30 border border-neutral-900/70 rounded-xl px-3 py-2">
+                      <span className="text-[9px] font-mono text-neutral-500 uppercase tracking-wider block mb-1">
+                        Última atividade
+                      </span>
+                      <span className="text-xs text-neutral-300">{lastChatActivity}</span>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Messages Container */}
-                <div className="flex-grow overflow-y-auto pr-1 space-y-4 mb-4 bg-neutral-950/40 rounded-2xl border border-neutral-900/40 p-4 scrollbar-thin">
-                  {orderMessages.length > 0 ? (
+                <div
+                  ref={chatMessagesRef}
+                  onScroll={handleChatScroll}
+                  className="flex-grow overflow-y-auto pr-1 space-y-4 mb-4 bg-neutral-950/40 rounded-2xl border border-neutral-900/40 p-4 scrollbar-thin"
+                >
+                  {isChatInitializing ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6">
+                      <RefreshCw size={24} className="text-neutral-500 mb-3 animate-spin" />
+                      <p className="text-xs font-medium text-white">Preparando conversa da Ordem de Serviço...</p>
+                      <p className="text-[10px] text-neutral-500 mt-1 max-w-[260px]">
+                        Estamos criando ou recuperando o canal vinculado a esta OS.
+                      </p>
+                    </div>
+                  ) : chatError ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6">
+                      <Info size={24} className="text-red-400 mb-3" />
+                      <p className="text-xs font-medium text-white">Não foi possível abrir a conversa.</p>
+                      <p className="text-[10px] text-neutral-500 mt-1 max-w-[260px]">{chatError}</p>
+                    </div>
+                  ) : orderMessages.length > 0 ? (
                     orderMessages.map((msg) => {
-                      const isCurrentUser = msg.sender === user?.id;
+                      const isClientMessage = msg.senderType === 'client';
+                      const senderLabel = isClientMessage ? 'Cliente' : 'Administrador';
                       return (
                         <div 
-                          key={msg.id} 
-                          className={`flex flex-col ${isCurrentUser ? 'items-end' : 'items-start'}`}
+                          key={msg.messageId} 
+                          className={`flex flex-col ${isClientMessage ? 'items-end' : 'items-start'}`}
                         >
                           <div className="text-[9px] font-mono text-neutral-500 mb-1 px-1">
-                            {isCurrentUser ? 'Você' : (msg.senderName || 'Engenheiro')} • {formatTime(msg.createdAt)}
+                            {senderLabel} • {formatDate(msg.createdAt)} • {formatTime(msg.createdAt)}
                           </div>
                           <div 
                             className={`max-w-[75%] p-3 rounded-2xl text-xs leading-relaxed ${
-                              isCurrentUser 
+                              isClientMessage 
                                 ? 'bg-neutral-800 text-white rounded-tr-none' 
                                 : 'bg-neutral-900 text-neutral-200 rounded-tl-none border border-neutral-800/60'
                             }`}
                           >
-                            {msg.message}
+                            {msg.text}
                           </div>
                         </div>
                       );
@@ -1008,9 +1155,9 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
                   ) : (
                     <div className="h-full flex flex-col items-center justify-center text-center p-6">
                       <MessageSquare size={24} className="text-neutral-700 mb-2" />
-                      <p className="text-xs font-medium text-white">Nenhuma mensagem técnica ainda.</p>
+                      <p className="text-xs font-medium text-white">A conversa desta Ordem de Serviço ainda não foi iniciada.</p>
                       <p className="text-[10px] text-neutral-500 mt-1 max-w-[250px]">
-                        Digite uma mensagem abaixo para falar diretamente com o engenheiro responsável por este serviço.
+                        Envie a primeira mensagem abaixo para iniciar o contato entre cliente e administração.
                       </p>
                     </div>
                   )}
@@ -1018,20 +1165,29 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
                 </div>
 
                 {/* Message input */}
-                <form onSubmit={handleSendMessage} className="flex gap-2">
-                  <input
-                    type="text"
+                <form onSubmit={handleSendMessage} className="flex gap-2 items-end">
+                  <textarea
+                    ref={messageInputRef}
                     value={messageText}
                     onChange={(e) => setMessageText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        e.currentTarget.form?.requestSubmit();
+                      }
+                    }}
                     placeholder="Digite sua dúvida ou instrução técnica..."
-                    className="flex-grow bg-neutral-900/80 border border-neutral-800 rounded-xl px-4 py-3 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-700 transition-all"
+                    rows={2}
+                    disabled={isSendingMessage || isChatInitializing || !!chatError}
+                    className="flex-grow resize-none bg-neutral-900/80 border border-neutral-800 rounded-xl px-4 py-3 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-700 transition-all disabled:opacity-60"
                   />
                   <button
                     type="submit"
-                    disabled={!messageText.trim() || isSendingMessage}
-                    className="bg-white hover:bg-neutral-200 text-neutral-950 font-semibold px-4 rounded-xl flex items-center justify-center transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={!messageText.trim() || isSendingMessage || isChatInitializing || !!chatError}
+                    className="bg-white hover:bg-neutral-200 text-neutral-950 font-semibold px-4 py-3 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Send size={14} />
+                    <span className="hidden sm:inline text-xs">Enviar</span>
                   </button>
                 </form>
               </div>

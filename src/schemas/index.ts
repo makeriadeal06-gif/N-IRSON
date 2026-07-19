@@ -99,6 +99,36 @@ export const MessageSchema = z.object({
   type: z.nativeEnum(MessageType),
 });
 
+export const ConversationSchema = z.object({
+  conversationId: z.string().min(1),
+  orderId: z.string().min(1),
+  clientId: z.string(),
+  adminId: z.string(),
+  status: z.enum(['active', 'closed']),
+  createdAt: z.union([z.string(), z.date()]),
+  updatedAt: z.union([z.string(), z.date()]),
+  lastMessage: z.string().nullable(),
+  lastMessageAt: z.union([z.string(), z.date()]).nullable(),
+  lastSenderId: z.string().nullable(),
+  unreadCountClient: z.number().int().nonnegative(),
+  unreadCountAdmin: z.number().int().nonnegative(),
+  isArchived: z.boolean(),
+});
+
+export const ChatMessageSchema = z.object({
+  messageId: z.string().min(1),
+  conversationId: z.string().min(1),
+  senderId: z.string().min(1),
+  senderType: z.enum(['client', 'admin']),
+  text: z.string(),
+  attachments: z.array(z.string()),
+  createdAt: z.union([z.string(), z.date()]),
+  editedAt: z.union([z.string(), z.date()]).nullable(),
+  deletedAt: z.union([z.string(), z.date()]).nullable(),
+  read: z.boolean(),
+  readAt: z.union([z.string(), z.date()]).nullable(),
+});
+
 export const NotificationSchema = z.object({
   id: z.string().min(1),
   userId: z.string().min(1),

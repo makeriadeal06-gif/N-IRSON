@@ -11,6 +11,8 @@ import {
   Service,
   File,
   Message,
+  Conversation,
+  ChatMessage,
   Notification,
   AuditLog,
   Settings,
@@ -299,6 +301,78 @@ export const MessageMapper = {
       read: domain.read,
       createdAt: mapDate(domain.createdAt),
       type: domain.type,
+    });
+  }
+};
+
+export const ConversationMapper = {
+  toDomain(raw: Record<string, any>, id: string): Conversation {
+    return {
+      conversationId: raw.conversationId || id,
+      orderId: raw.orderId || id,
+      clientId: raw.clientId || '',
+      adminId: raw.adminId || '',
+      status: raw.status === 'closed' ? 'closed' : 'active',
+      createdAt: mapDateToString(raw.createdAt),
+      updatedAt: mapDateToString(raw.updatedAt),
+      lastMessage: raw.lastMessage || null,
+      lastMessageAt: raw.lastMessageAt ? mapDateToString(raw.lastMessageAt) : null,
+      lastSenderId: raw.lastSenderId || null,
+      unreadCountClient: typeof raw.unreadCountClient === 'number' ? raw.unreadCountClient : 0,
+      unreadCountAdmin: typeof raw.unreadCountAdmin === 'number' ? raw.unreadCountAdmin : 0,
+      isArchived: !!raw.isArchived,
+    };
+  },
+
+  toFirestore(domain: Conversation): Record<string, any> {
+    return deepCleanUndefined({
+      conversationId: domain.conversationId,
+      orderId: domain.orderId,
+      clientId: domain.clientId,
+      adminId: domain.adminId,
+      status: domain.status,
+      createdAt: mapDate(domain.createdAt),
+      updatedAt: mapDate(domain.updatedAt),
+      lastMessage: domain.lastMessage,
+      lastMessageAt: domain.lastMessageAt ? mapDate(domain.lastMessageAt) : null,
+      lastSenderId: domain.lastSenderId,
+      unreadCountClient: domain.unreadCountClient,
+      unreadCountAdmin: domain.unreadCountAdmin,
+      isArchived: domain.isArchived,
+    });
+  }
+};
+
+export const ChatMessageMapper = {
+  toDomain(raw: Record<string, any>, id: string): ChatMessage {
+    return {
+      messageId: raw.messageId || id,
+      conversationId: raw.conversationId || '',
+      senderId: raw.senderId || '',
+      senderType: raw.senderType === 'admin' ? 'admin' : 'client',
+      text: raw.text || '',
+      attachments: Array.isArray(raw.attachments) ? raw.attachments : [],
+      createdAt: mapDateToString(raw.createdAt),
+      editedAt: raw.editedAt ? mapDateToString(raw.editedAt) : null,
+      deletedAt: raw.deletedAt ? mapDateToString(raw.deletedAt) : null,
+      read: !!raw.read,
+      readAt: raw.readAt ? mapDateToString(raw.readAt) : null,
+    };
+  },
+
+  toFirestore(domain: ChatMessage): Record<string, any> {
+    return deepCleanUndefined({
+      messageId: domain.messageId,
+      conversationId: domain.conversationId,
+      senderId: domain.senderId,
+      senderType: domain.senderType,
+      text: domain.text,
+      attachments: domain.attachments,
+      createdAt: mapDate(domain.createdAt),
+      editedAt: domain.editedAt ? mapDate(domain.editedAt) : null,
+      deletedAt: domain.deletedAt ? mapDate(domain.deletedAt) : null,
+      read: domain.read,
+      readAt: domain.readAt ? mapDate(domain.readAt) : null,
     });
   }
 };
