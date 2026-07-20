@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../hooks/useAuth';
-import { 
+import {
   LayoutDashboard, ClipboardList, Users, Wrench, Package, Coins, BarChart3, Settings,
   Search, Bell, Plus, ChevronDown, Calendar, Smartphone, Laptop, BatteryCharging, Cpu, Wind, Terminal,
   ArrowRight, ArrowLeft, Filter, Edit, Trash2, Download, AlertTriangle, CheckCircle2, MessageSquare, RefreshCw, X, User, Star,
@@ -32,6 +32,7 @@ import {
 } from 'recharts';
 
 interface DashboardProps {
+  currentView: AppView;
   onViewChange: (view: AppView) => void;
 }
 
@@ -102,7 +103,7 @@ function mapDateToString(val: unknown): string {
   return String(val);
 }
 
-export default function Dashboard({ onViewChange }: DashboardProps) {
+export default function Dashboard({ currentView, onViewChange }: DashboardProps) {
   const { user, logout } = useAuth();
   const isAdmin = user?.role === 'admin' || user?.role === 'manager';
 
@@ -115,10 +116,10 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
   const [newItemPrice, setNewItemPrice] = useState<number | ''>('');
   const [budgetPixKey, setBudgetPixKey] = useState('operacoes@gxservices.com.br');
   const [isSubmittingBudget, setIsSubmittingBudget] = useState(false);
-  
+
   // Real-time UTC Clock State
   const [utcTime, setUtcTime] = useState<string>('');
-  
+
   useEffect(() => {
     const updateClock = () => {
       const now = new Date();
@@ -127,7 +128,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
       const seconds = String(now.getUTCSeconds()).padStart(2, '0');
       setUtcTime(`${hours}:${minutes}:${seconds} UTC`);
     };
-    
+
     updateClock();
     const interval = setInterval(updateClock, 1000);
     return () => clearInterval(interval);
@@ -260,21 +261,21 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
         files: raw.files || [],
         steps: Array.isArray(raw.steps)
           ? raw.steps.map((s: any) => ({
-              label: s.label || '',
-              date: s.date ? mapDateToString(s.date) : '',
-              status: s.status || 'pending',
-            }))
+            label: s.label || '',
+            date: s.date ? mapDateToString(s.date) : '',
+            status: s.status || 'pending',
+          }))
           : [],
         timeline: Array.isArray(raw.timeline)
           ? raw.timeline.map((t: any) => ({
-              id: t.id || '',
-              status: t.status || 'execucao',
-              message: t.message || '',
-              createdAt: mapDateToString(t.createdAt),
-              createdBy: t.createdBy || '',
-              internal: !!t.internal,
-              attachments: Array.isArray(t.attachments) ? t.attachments : [],
-            }))
+            id: t.id || '',
+            status: t.status || 'execucao',
+            message: t.message || '',
+            createdAt: mapDateToString(t.createdAt),
+            createdBy: t.createdBy || '',
+            internal: !!t.internal,
+            attachments: Array.isArray(t.attachments) ? t.attachments : [],
+          }))
           : [],
         createdAt: mapDateToString(raw.createdAt || raw.startDate),
         budgetValue: typeof raw.budgetValue === 'number' ? raw.budgetValue : undefined,
@@ -341,7 +342,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
     } else if (user.role === 'client') {
       const q1 = query(collection(db, 'orders'), where('clientId', '==', user.id));
       const q2 = query(collection(db, 'orders'), where('userId', '==', user.id));
-      
+
       const u1 = onSnapshot(q1, (snapshot) => handleOrdersSnapshot('clientId', snapshot), (error) => console.error("Client orders sync failed q1:", error));
       const u2 = onSnapshot(q2, (snapshot) => handleOrdersSnapshot('userId', snapshot), (error) => console.error("Client orders sync failed q2:", error));
       unsubscribes.push(u1, u2);
@@ -349,7 +350,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
       if (user.email) {
         const q3 = query(collection(db, 'orders'), where('clientEmail', '==', user.email));
         const q4 = query(collection(db, 'orders'), where('clientEmail', '==', user.email.toLowerCase()));
-        
+
         const u3 = onSnapshot(q3, (snapshot) => handleOrdersSnapshot('email', snapshot), (error) => console.error("Client orders sync failed q3:", error));
         const u4 = onSnapshot(q4, (snapshot) => handleOrdersSnapshot('emailLower', snapshot), (error) => console.error("Client orders sync failed q4:", error));
         unsubscribes.push(u3, u4);
@@ -424,7 +425,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
       setThreads(prevThreads => {
         return prevThreads.map(thread => {
           const realMsgs = allMsgs
-            .filter(m => 
+            .filter(m =>
               (m.sender === thread.id && (m.receiver === (user?.id || 'admin_user_id') || m.receiver === 'admin_user_id')) ||
               ((m.sender === (user?.id || 'admin_user_id') || m.sender === 'admin_user_id') && m.receiver === thread.id)
             )
@@ -434,8 +435,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                 id: m.id,
                 sender: (isOperator ? 'operator' : 'peer') as 'operator' | 'peer',
                 text: m.message,
-                time: m.createdAt 
-                  ? new Date(m.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) 
+                time: m.createdAt
+                  ? new Date(m.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
                   : 'Agora'
               };
             });
@@ -602,7 +603,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
       return updated;
     });
   }, [clientsList]);
-  
+
   // High-Tech Toast State
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const triggerToast = (msg: string) => {
@@ -619,29 +620,29 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
     const monthsBR = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
     const result = [];
     const now = new Date();
-    
+
     // We want the last 6 months ending with the current month
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const monthIndex = d.getMonth();
       const year = d.getFullYear();
       const monthLabel = monthsBR[monthIndex];
-      
+
       const ordersInMonth = orders.filter(o => {
         const oDate = new Date(o.startDate || '');
         return !isNaN(oDate.getTime()) && oDate.getMonth() === monthIndex && oDate.getFullYear() === year;
       });
-      
+
       const revenue = ordersInMonth.reduce((acc, o) => acc + (Number(o.budgetValue) || 0), 0);
       const margin = Math.round(revenue * 0.35); // 35% margin
-      
+
       result.push({
         month: monthLabel,
         revenue,
         margin
       });
     }
-    
+
     // If there's absolutely 0 revenue logged across all months, fall back to a beautiful baseline,
     // but overlay any single logged order value to ensure it is dynamic from day one.
     const totalRevenue = result.reduce((sum, item) => sum + item.revenue, 0);
@@ -654,7 +655,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
         { month: 'Mai', revenue: 25100, margin: 8785 },
         { month: 'Jun', revenue: 28420, margin: 9947 },
       ];
-      
+
       // Add any non-zero budgets to the current month in baseline
       const currentMonthLabel = monthsBR[now.getMonth()];
       const currentMonthOrdersVal = orders.reduce((acc, o) => acc + (Number(o.budgetValue) || 0), 0);
@@ -672,7 +673,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
       }
       return baseline;
     }
-    
+
     return result;
   }, [orders]);
 
@@ -745,7 +746,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
         const dayLabel = days[(d.getDay() + 6) % 7];
         labels.push(`${dayLabel} AM`, `${dayLabel} PM`);
-        
+
         const amOrders = orders.filter(o => {
           const oDate = new Date(o.createdAt || o.startDate || '');
           if (isNaN(oDate.getTime())) return false;
@@ -765,7 +766,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
       for (let i = 13; i >= 0; i--) {
         const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i * 2);
         labels.push(`${targetDate.getDate()}/${targetDate.getMonth() + 1}`);
-        
+
         const blockOrders = orders.filter(o => {
           const oDate = new Date(o.createdAt || o.startDate || '');
           if (isNaN(oDate.getTime())) return false;
@@ -937,7 +938,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
       // Also append to the refined filesList state
       const extLower = fileExt.toLowerCase();
-      const mappedColor = extLower === 'pdf' 
+      const mappedColor = extLower === 'pdf'
         ? 'text-red-500 bg-red-500/10'
         : ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(extLower)
           ? 'text-blue-500 bg-blue-500/10'
@@ -1077,7 +1078,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
       if (db) {
         await setDoc(doc(db, 'inventory', newItemId), itemData);
-        
+
         const logId = `log-${Date.now()}`;
         await setDoc(doc(db, 'inventory_logs', logId), {
           id: logId,
@@ -1089,7 +1090,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
           nextQty: itemData.qty,
           timestamp: new Date().toISOString()
         });
-        
+
         triggerToast(`Nova peça "${itemData.name}" registrada com sucesso!`);
       } else {
         setStockItems(prev => [...prev, itemData]);
@@ -1237,10 +1238,10 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
   const [stockSearchQuery, setStockSearchQuery] = useState('');
   const [stockFilterCategory, setStockFilterCategory] = useState('All');
   const [stockFilterStatus, setStockFilterStatus] = useState('All');
-  
+
   const [showNewInventoryModal, setShowNewInventoryModal] = useState(false);
   const [showEditInventoryModal, setShowEditInventoryModal] = useState(false);
-  
+
   const [newInventoryItem, setNewInventoryItem] = useState({
     name: '',
     category: 'Telas',
@@ -1249,10 +1250,10 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
     location: 'Gave-01',
     price: 'Sob Consulta'
   });
-  
+
   const [editingInventoryItem, setEditingInventoryItem] = useState<any | null>(null);
   const [inventoryLogs, setInventoryLogs] = useState<any[]>([]);
-  
+
   // Blueprints/Files filter
   const [fileSearchQuery, setFileSearchQuery] = useState('');
   const [fileTypeFilter, setFileTypeFilter] = useState('Todos');
@@ -1262,7 +1263,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
   // Computed dynamic list combining static/mock files and all files uploaded to OS/Orders
   const allFiles = useMemo(() => {
     const filesMap = new Map<string, any>();
-    
+
     // 1. Add static/local mock files
     filesList.forEach(f => {
       filesMap.set(f.name, {
@@ -1277,14 +1278,14 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
         order.files.forEach(file => {
           const typeUpper = (file.type || 'OTHER').toUpperCase();
           const extLower = typeUpper.toLowerCase();
-          const mappedColor = extLower === 'pdf' 
+          const mappedColor = extLower === 'pdf'
             ? 'text-red-500 bg-red-500/10'
             : ['png', 'jpg', 'jpeg', 'webp', 'gif', 'image'].includes(extLower)
               ? 'text-blue-500 bg-blue-500/10'
               : ['xlsx', 'xls', 'csv'].includes(extLower)
                 ? 'text-green-500 bg-green-500/10'
                 : 'text-amber-500 bg-[#eab308]/10';
-          
+
           filesMap.set(file.name, {
             name: file.name,
             type: typeUpper,
@@ -1343,7 +1344,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
   const handleUpdateUserRole = async (userId: string, newRole: string, technicalArea?: string) => {
     try {
       const userRef = doc(db, 'users', userId);
-      
+
       let permissions = {
         dashboard: false,
         clients: false,
@@ -1390,9 +1391,9 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
         };
       }
 
-      const updateData: any = { 
+      const updateData: any = {
         role: newRole,
-        permissions 
+        permissions
       };
 
       if (technicalArea !== undefined) {
@@ -1435,7 +1436,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
       try {
         await setDoc(doc(db, 'messages', newMessageId), newMessage);
         triggerToast('Message sequence transmitted successfully');
-        
+
         // Trigger chat email notification (non-blocking)
         emailNotificationService.sendNewChatMessageEmail(user?.id || 'admin_user_id', activeThreadId).catch(err => {
           console.error('Error sending chat email notification:', err);
@@ -1571,9 +1572,9 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
   // Filtered orders for search matching
   const filteredOrders = orders.filter(os => {
     const matchesFilter = orderFilter === 'all' || os.status === orderFilter;
-    const matchesSearch = os.id.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          os.project.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          os.client.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = os.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      os.project.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      os.client.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesFilter && matchesSearch;
   });
 
@@ -1594,7 +1595,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
     try {
       const nextId = (Math.max(...orders.map(o => parseInt(o.id) || 120)) + 1).toString().padStart(6, '0');
-      
+
       // Auto translate wizard selection to service title
       let categoryTitle = "PCB Service";
       if (selectedWizardCategory === 'cad') categoryTitle = "3D CAD Modeling";
@@ -1623,7 +1624,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
         client: newOS.client.trim(),
         clientId: clientId,
         status: newOS.status,
-        limitDate: new Date(Date.now() + 4*24*60*60*1000).toISOString(),
+        limitDate: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString(),
         startDate: new Date().toISOString(),
         lastUpdate: new Date().toISOString(),
         progress: newOS.status === 'concluido' ? 100 : newOS.status === 'analise' ? 25 : 55,
@@ -1645,8 +1646,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
           createdAt: new Date().toISOString()
         }],
         steps: [
-          { label: 'Recebido', date: new Date().toLocaleDateString('pt-BR').substring(0,5), status: 'completed' },
-          { label: 'Em Análise', date: newOS.status === 'analise' ? 'Atual' : new Date().toLocaleDateString('pt-BR').substring(0,5), status: newOS.status === 'analise' ? 'current' : 'completed' },
+          { label: 'Recebido', date: new Date().toLocaleDateString('pt-BR').substring(0, 5), status: 'completed' },
+          { label: 'Em Análise', date: newOS.status === 'analise' ? 'Atual' : new Date().toLocaleDateString('pt-BR').substring(0, 5), status: newOS.status === 'analise' ? 'current' : 'completed' },
           { label: 'Em Manutenção', date: newOS.status === 'execucao' ? 'Atual' : '—', status: newOS.status === 'execucao' ? 'current' : newOS.status === 'concluido' ? 'completed' : 'pending' },
           { label: 'Pronto', date: newOS.status === 'concluido' ? 'Atual' : '—', status: newOS.status === 'concluido' ? 'completed' : 'pending' },
         ],
@@ -1671,7 +1672,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
       technician: 'Carlos Eduardo',
       status: 'execucao'
     });
-    
+
     setShowNewOSModal(false);
     setActiveTab('dashboard');
   };
@@ -1691,7 +1692,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
     try {
       const updatedOrder = await orderService.updateOrderStatus(id, newStatus as any);
-      
+
       let prog = updatedOrder.progress;
       if (newStatus === 'concluido') prog = 100;
       if (newStatus === 'analise') prog = 25;
@@ -1702,8 +1703,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
       setOrders(prev => prev.map(o => {
         if (o.id === id) {
-          return { 
-            ...o, 
+          return {
+            ...o,
             status: newStatus,
             progress: prog,
             lastUpdate: 'Atualizado agora mesmo'
@@ -1722,8 +1723,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
           if (newStatus === 'analise') prog = 25;
           if (newStatus === 'execucao') prog = 65;
           if (newStatus === 'impedido') prog = 40;
-          return { 
-            ...o, 
+          return {
+            ...o,
             status: newStatus,
             progress: prog,
             lastUpdate: 'Offline fallback'
@@ -1782,11 +1783,11 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
       // 2. Fetch active order to locate target user ID
       const activeOrder = orders.find(o => o.id === budgetOrderId);
-      
+
       // Look up target client user ID by finding a user or client matching the client name
       let targetUserId = 'default-user';
       if (activeOrder) {
-        const matchedUser = threads.find(t => 
+        const matchedUser = threads.find(t =>
           t.name.toLowerCase() === activeOrder.client.toLowerCase() ||
           t.role.toLowerCase() === activeOrder.client.toLowerCase() ||
           t.id === (activeOrder as any).clientId
@@ -1794,7 +1795,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
         if (matchedUser) {
           targetUserId = matchedUser.id;
         } else {
-          const matchedClient = clientsList.find(c => 
+          const matchedClient = clientsList.find(c =>
             c.name.toLowerCase() === activeOrder.client.toLowerCase() ||
             c.companyName?.toLowerCase() === activeOrder.client.toLowerCase()
           );
@@ -1915,12 +1916,12 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
     try {
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
-      
+
       const newFeatured = !order.featured;
       const metricValue = order.metric || (
         order.project.toLowerCase().includes('subestação') || order.project.toLowerCase().includes('elétr') ? '-40% Gargalos Térmicos' :
-        order.project.toLowerCase().includes('médico') || order.project.toLowerCase().includes('eletrôn') ? 'Tolerância 120μm' :
-        'Otimização Completa'
+          order.project.toLowerCase().includes('médico') || order.project.toLowerCase().includes('eletrôn') ? 'Tolerância 120μm' :
+            'Otimização Completa'
       );
 
       await orderService.updateOrderFeatured(orderId, newFeatured, metricValue);
@@ -1936,17 +1937,17 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
   return (
     <div className={`min-h-screen bg-[#030303] text-white flex flex-col md:flex-row w-full font-sans antialiased selection:bg-white/10 selection:text-white ${interfaceScaling === 'compact' ? 'text-xs' : interfaceScaling === 'enhanced' ? 'text-base' : 'text-sm'}`}>
-      
+
       {/* ====================================================
           SIDEBAR NAVIGATION (04 • DASHBOARD ADMIN SPEC)
           ==================================================== */}
       <aside className={`w-full ${sidebarMinimized ? 'md:w-20' : 'md:w-72'} bg-[#09090b]/95 backdrop-blur-xl border-b md:border-b-0 md:border-r border-neutral-900/60 flex flex-col justify-between shrink-0 select-none z-10 transition-all duration-300`}>
         <div className={`space-y-6 ${sidebarMinimized ? 'p-4 flex flex-col items-center' : 'p-6'}`}>
-          
+
           {/* Logo Header matching Image 4 */}
           <div className={`flex items-center w-full ${sidebarMinimized ? 'justify-center' : 'justify-between'} pb-2`}>
             {!sidebarMinimized && (
-              <div 
+              <div
                 onClick={() => onViewChange('landing')}
                 className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-all duration-200"
               >
@@ -1956,7 +1957,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
               </div>
             )}
             {/* Hamburger icon like in mockup */}
-            <button 
+            <button
               onClick={() => setSidebarMinimized(!sidebarMinimized)}
               className="text-neutral-400 hover:text-white p-1 transition-colors cursor-pointer"
             >
@@ -1966,16 +1967,15 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
           {/* Nav Links in Portuguese exactly as shown in Image 4 */}
           <nav className="flex flex-col gap-1 text-left w-full">
-            
+
             {/* Dashboard Tab */}
             <button
               onClick={() => setActiveTab('dashboard')}
               title="Dashboard"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${
-                activeTab === 'dashboard' 
-                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner' 
+              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'dashboard'
+                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
-              }`}
+                }`}
             >
               <LayoutDashboard size={14} className="opacity-80" />
               {!sidebarMinimized && <span>Dashboard</span>}
@@ -1988,11 +1988,10 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                 setAdminSubTab('clients');
               }}
               title="Clientes"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${
-                activeTab === 'clients' 
-                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner' 
+              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'clients'
+                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
-              }`}
+                }`}
             >
               <Users size={14} className="opacity-80" />
               {!sidebarMinimized && <span>Clientes</span>}
@@ -2002,11 +2001,10 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
             <button
               onClick={() => setActiveTab('orders')}
               title="Ordens de Serviço"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${
-                activeTab === 'orders' 
-                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner' 
+              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'orders'
+                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
-              }`}
+                }`}
             >
               <FileText size={14} className="opacity-80" />
               {!sidebarMinimized && <span>Ordens de Serviço</span>}
@@ -2016,11 +2014,10 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
             <button
               onClick={() => setActiveTab('projects')}
               title="Projetos"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${
-                activeTab === 'projects' 
-                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner' 
+              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'projects'
+                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
-              }`}
+                }`}
             >
               <ClipboardList size={14} className="opacity-80" />
               {!sidebarMinimized && <span>Projetos</span>}
@@ -2030,11 +2027,10 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
             <button
               onClick={() => setActiveTab('files')}
               title="Arquivos"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${
-                activeTab === 'files' 
-                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner' 
+              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'files'
+                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
-              }`}
+                }`}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-80"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
               {!sidebarMinimized && <span>Arquivos</span>}
@@ -2047,11 +2043,10 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                 setAdminSubTab('overview');
               }}
               title="Relatórios"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${
-                activeTab === 'reports' 
-                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner' 
+              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'reports'
+                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
-              }`}
+                }`}
             >
               <BarChart3 size={14} className="opacity-80" />
               {!sidebarMinimized && <span>Relatórios</span>}
@@ -2061,11 +2056,10 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
             <button
               onClick={() => setActiveTab('users')}
               title="Usuários"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${
-                activeTab === 'users' 
-                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner' 
+              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'users'
+                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
-              }`}
+                }`}
             >
               <User size={14} className="opacity-80" />
               {!sidebarMinimized && <span>Usuários</span>}
@@ -2076,11 +2070,10 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
               <button
                 onClick={() => setActiveTab('estoque')}
                 title="Estoque / Inventário"
-                className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${
-                  activeTab === 'estoque' 
-                    ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner' 
+                className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'estoque'
+                    ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                     : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
-                }`}
+                  }`}
               >
                 <Package size={14} className="opacity-80" />
                 {!sidebarMinimized && <span>Estoque / Inventário</span>}
@@ -2092,30 +2085,29 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
               <button
                 onClick={() => setActiveTab('financeiro')}
                 title="Financeiro"
-                className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${
-                  activeTab === 'financeiro' 
-                    ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner' 
+                className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'financeiro'
+                    ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                     : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
-                }`}
+                  }`}
               >
                 <Coins size={14} className="opacity-80" />
                 {!sidebarMinimized && <span>Financeiro</span>}
               </button>
             )}
 
-            {/* Configurações Tab */}
+            {/* Central de Atendimento Tab */}
             <button
-              onClick={() => setActiveTab('configuracoes')}
-              title="Configurações"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${
-                activeTab === 'configuracoes' 
-                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner' 
+              onClick={() => onViewChange('adminSupport')}
+              title="Central de Atendimento"
+              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${currentView === 'adminSupport'
+                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
-              }`}
+                }`}
             >
-              <Settings size={14} className="opacity-80" />
-              {!sidebarMinimized && <span>Configurações</span>}
+              <MessageSquare size={14} className="opacity-80" />
+              {!sidebarMinimized && <span>Central de Atendimento</span>}
             </button>
+
 
           </nav>
 
@@ -2124,9 +2116,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
             <button
               onClick={() => setActiveTab('new-request')}
               title="Nova Solicitação"
-              className={`w-full bg-white hover:bg-neutral-200 text-black rounded-xl font-sans text-xs font-bold transition-all flex items-center justify-center cursor-pointer shadow-md ${
-                sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2.5 px-4 gap-1.5'
-              }`}
+              className={`w-full bg-white hover:bg-neutral-200 text-black rounded-xl font-sans text-xs font-bold transition-all flex items-center justify-center cursor-pointer shadow-md ${sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2.5 px-4 gap-1.5'
+                }`}
             >
               <Plus size={13} />
               {!sidebarMinimized && <span>Nova Solicitação</span>}
@@ -2143,13 +2134,12 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
               <div>VER: 2.4.10-STABLE</div>
             </div>
           )}
-          
+
           <button
             onClick={() => onViewChange('portal')}
             title="Portal do Cliente"
-            className={`w-full border border-neutral-900 bg-neutral-900/40 hover:bg-neutral-850 hover:text-white text-neutral-300 rounded-xl font-sans text-xs font-medium transition-all flex items-center justify-center cursor-pointer ${
-              sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
-            }`}
+            className={`w-full border border-neutral-900 bg-neutral-900/40 hover:bg-neutral-850 hover:text-white text-neutral-300 rounded-xl font-sans text-xs font-medium transition-all flex items-center justify-center cursor-pointer ${sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
+              }`}
           >
             <User size={12} />
             {!sidebarMinimized && <span>Portal do Cliente</span>}
@@ -2158,9 +2148,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
           <button
             onClick={() => onViewChange('landing')}
             title="Voltar ao Início"
-            className={`w-full border border-neutral-900 bg-neutral-900/40 hover:bg-neutral-850 hover:text-white text-neutral-300 rounded-xl font-sans text-xs font-medium transition-all flex items-center justify-center cursor-pointer ${
-              sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
-            }`}
+            className={`w-full border border-neutral-900 bg-neutral-900/40 hover:bg-neutral-850 hover:text-white text-neutral-300 rounded-xl font-sans text-xs font-medium transition-all flex items-center justify-center cursor-pointer ${sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
+              }`}
           >
             <ArrowLeft size={12} />
             {!sidebarMinimized && <span>Voltar ao Início</span>}
@@ -2172,9 +2161,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
               onViewChange('landing');
             }}
             title="Encerrar Sessão"
-            className={`w-full border border-neutral-950 hover:bg-red-500/10 hover:text-red-400 text-neutral-400 rounded-xl font-sans text-xs font-medium transition-colors flex items-center justify-center cursor-pointer ${
-              sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
-            }`}
+            className={`w-full border border-neutral-950 hover:bg-red-500/10 hover:text-red-400 text-neutral-400 rounded-xl font-sans text-xs font-medium transition-colors flex items-center justify-center cursor-pointer ${sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
+              }`}
           >
             <LogOut size={12} />
             {!sidebarMinimized && <span>Encerrar Sessão</span>}
@@ -2186,7 +2174,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
           MAIN APP PANEL WORKSPACE
           ==================================================== */}
       <main className="flex-grow flex flex-col overflow-y-auto min-w-0">
-        
+
         {/* Toast alert indicator */}
         <AnimatePresence>
           {toastMessage && (
@@ -2212,3296 +2200,1751 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
             className="flex-grow flex flex-col min-w-0"
           >
 
-        {/* ====================================================
+            {/* ====================================================
             TAB 1: 'dashboard' (Active Operations Overview - Image 2)
             ==================================================== */}
-        {activeTab === 'dashboard' && (
-          <div className="p-6 md:p-8 space-y-6 flex flex-col grow">
-            
-            {/* Top Bar / Header Area matching Image 4 */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-900/40">
-              <div className="text-left space-y-0.5">
-                <h1 className="text-xl font-bold text-white tracking-tight font-sans">
-                  Dashboard
-                </h1>
-                <p className="text-xs text-neutral-500 font-sans font-medium">
-                  Visão geral do sistema
-                </p>
-              </div>
+            {activeTab === 'dashboard' && (
+              <div className="p-6 md:p-8 space-y-6 flex flex-col grow">
 
-              {/* Action Icons & Initials Avatar Circle */}
-              <div className="flex items-center gap-3 self-end sm:self-auto relative">
-                <button 
-                  onClick={() => setShowNotifications(!showNotifications)}
-                  className="w-8 h-8 bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-full flex items-center justify-center transition-all cursor-pointer relative border border-neutral-800/40"
-                  title="Notificações"
-                >
-                  <Bell size={14} />
-                  {notifications.some(n => n.unread) && (
-                    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>
-                  )}
-                </button>
+                {/* Top Bar / Header Area matching Image 4 */}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-900/40">
+                  <div className="text-left space-y-0.5">
+                    <h1 className="text-xl font-bold text-white tracking-tight font-sans">
+                      Dashboard
+                    </h1>
+                    <p className="text-xs text-neutral-500 font-sans font-medium">
+                      Visão geral do sistema
+                    </p>
+                  </div>
 
-                {/* Profile Image/Avatar */}
-                <div 
-                  onClick={() => setActiveTab('configuracoes')}
-                  className="w-8 h-8 rounded-full bg-neutral-800 border border-amber-600/60 overflow-hidden flex items-center justify-center cursor-pointer select-none hover:scale-105 active:scale-95 transition-all" 
-                  title="Configurações do Perfil"
-                >
-                  {user?.avatar ? (
-                    <img src={user.avatar} alt={user?.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                  ) : (
-                    <span className="text-xs font-bold text-neutral-200 tracking-wider">
-                      {user?.name ? user.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() : 'CE'}
-                    </span>
-                  )}
-                </div>
+                  {/* Action Icons & Initials Avatar Circle */}
+                  <div className="flex items-center gap-3 self-end sm:self-auto relative">
+                    <button
+                      onClick={() => setShowNotifications(!showNotifications)}
+                      className="w-8 h-8 bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-full flex items-center justify-center transition-all cursor-pointer relative border border-neutral-800/40"
+                      title="Notificações"
+                    >
+                      <Bell size={14} />
+                      {notifications.some(n => n.unread) && (
+                        <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>
+                      )}
+                    </button>
 
-                {/* Notification Dropdown Menu */}
-                <AnimatePresence>
-                  {showNotifications && (
-                    <>
-                      <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)}></div>
-                      <motion.div 
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 10 }}
-                        className="absolute right-0 top-10 w-80 bg-[#0a0a0c]/95 border border-neutral-800 rounded-2xl p-4 shadow-2xl z-50 text-left space-y-3 backdrop-blur-md"
-                      >
-                        <div className="flex justify-between items-center pb-2 border-b border-neutral-800/60">
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Central de Avisos</span>
-                          <button 
-                            onClick={() => {
-                              setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
-                              triggerToast("Todas as notificações foram marcadas como lidas.");
-                            }} 
-                            className="text-[10px] text-amber-500 hover:text-amber-400 font-medium transition-colors"
+                    {/* Profile Image/Avatar */}
+                    <div
+                      onClick={() => setActiveTab('configuracoes')}
+                      className="w-8 h-8 rounded-full bg-neutral-800 border border-amber-600/60 overflow-hidden flex items-center justify-center cursor-pointer select-none hover:scale-105 active:scale-95 transition-all"
+                      title="Configurações do Perfil"
+                    >
+                      {user?.avatar ? (
+                        <img src={user.avatar} alt={user?.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      ) : (
+                        <span className="text-xs font-bold text-neutral-200 tracking-wider">
+                          {user?.name ? user.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() : 'CE'}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Notification Dropdown Menu */}
+                    <AnimatePresence>
+                      {showNotifications && (
+                        <>
+                          <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)}></div>
+                          <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 10 }}
+                            className="absolute right-0 top-10 w-80 bg-[#0a0a0c]/95 border border-neutral-800 rounded-2xl p-4 shadow-2xl z-50 text-left space-y-3 backdrop-blur-md"
                           >
-                            Limpar novas
-                          </button>
-                        </div>
-                        <div className="space-y-2 max-h-60 overflow-y-auto">
-                          {notifications.length === 0 ? (
-                            <div className="py-6 text-center text-neutral-600 text-[11px] font-sans">
-                              Nenhuma notificação encontrada
-                            </div>
-                          ) : (
-                            notifications.map(n => (
-                              <div 
-                                key={n.id}
+                            <div className="flex justify-between items-center pb-2 border-b border-neutral-800/60">
+                              <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Central de Avisos</span>
+                              <button
                                 onClick={() => {
-                                  setNotifications(prev => prev.map(item => item.id === n.id ? { ...item, unread: false } : item));
+                                  setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
+                                  triggerToast("Todas as notificações foram marcadas como lidas.");
                                 }}
-                                className="p-2.5 rounded-xl border border-neutral-900 bg-neutral-950/40 flex items-start gap-2.5 hover:bg-neutral-900/30 transition-all cursor-pointer"
+                                className="text-[10px] text-amber-500 hover:text-amber-400 font-medium transition-colors"
                               >
-                                <span className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${
-                                  n.unread ? 'bg-red-500 animate-pulse' : 'bg-neutral-700'
-                                }`}></span>
-                                <div className="space-y-0.5 min-w-0">
-                                  <span className="text-xs font-semibold text-white block truncate text-left">{n.title}</span>
-                                  <span className="text-[11px] text-neutral-400 block leading-tight text-left">{n.desc}</span>
-                                  <span className="text-[9px] text-neutral-600 font-mono block pt-1 text-left">{n.time}</span>
+                                Limpar novas
+                              </button>
+                            </div>
+                            <div className="space-y-2 max-h-60 overflow-y-auto">
+                              {notifications.length === 0 ? (
+                                <div className="py-6 text-center text-neutral-600 text-[11px] font-sans">
+                                  Nenhuma notificação encontrada
                                 </div>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      </motion.div>
-                    </>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-
-            {/* 4 Summary Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              
-              {/* Card 1: Ordens */}
-              <div 
-                className={`relative overflow-hidden border p-5 rounded-2xl text-left transition-all duration-300 ease-in-out cursor-pointer ${
-                  hoveredCard === 1 
-                    ? 'border-white shadow-lg shadow-white/5 bg-white/5' 
-                    : 'border-neutral-900/60 bg-[#0b0b0d]/90 hover:border-white/50'
-                }`}
-                onMouseEnter={() => setHoveredCard(1)}
-                onMouseLeave={() => setHoveredCard(null)}
-              >
-                {/* Corner brackets that appear on hover */}
-                {hoveredCard === 1 && (
-                  <>
-                    <div className="absolute top-3 left-3 w-6 h-6">
-                      <div className="absolute top-0 left-0 w-4 h-0.5 bg-white" />
-                      <div className="absolute top-0 left-0 w-0.5 h-4 bg-white" />
-                    </div>
-                    <div className="absolute bottom-3 right-3 w-6 h-6">
-                      <div className="absolute bottom-0 right-0 w-4 h-0.5 bg-white" />
-                      <div className="absolute bottom-0 right-0 w-0.5 h-4 bg-white" />
-                    </div>
-                  </>
-                )}
-                <span className="text-xs font-medium text-neutral-500 block">Ordens</span>
-                <span className="text-3xl font-bold text-white block mt-2 tracking-tight">
-                  {orders.length}
-                </span>
-                <span className="text-[10px] font-bold text-neutral-400 inline-flex items-center gap-1 mt-3">
-                  ▲ +12% este mês
-                </span>
-              </div>
-
-              {/* Card 2: Clientes */}
-              <div 
-                className={`relative overflow-hidden border p-5 rounded-2xl text-left transition-all duration-300 ease-in-out cursor-pointer ${
-                  hoveredCard === 2 
-                    ? 'border-emerald-500 shadow-lg shadow-emerald-500/10 bg-emerald-500/5' 
-                    : 'border-neutral-900/60 bg-[#0b0b0d]/90 hover:border-emerald-500/50'
-                }`}
-                onMouseEnter={() => setHoveredCard(2)}
-                onMouseLeave={() => setHoveredCard(null)}
-              >
-                {/* Corner brackets that appear on hover */}
-                {hoveredCard === 2 && (
-                  <>
-                    <div className="absolute top-3 left-3 w-6 h-6">
-                      <div className="absolute top-0 left-0 w-4 h-0.5 bg-emerald-500" />
-                      <div className="absolute top-0 left-0 w-0.5 h-4 bg-emerald-500" />
-                    </div>
-                    <div className="absolute bottom-3 right-3 w-6 h-6">
-                      <div className="absolute bottom-0 right-0 w-4 h-0.5 bg-emerald-500" />
-                      <div className="absolute bottom-0 right-0 w-0.5 h-4 bg-emerald-500" />
-                    </div>
-                  </>
-                )}
-                <span className="text-xs font-medium text-neutral-500 block">Clientes</span>
-                <span className="text-3xl font-bold text-white block mt-2 tracking-tight">
-                  {clientsList.length}
-                </span>
-                <span className="text-[10px] font-bold text-emerald-500 inline-flex items-center gap-1 mt-3">
-                  ▲ +8% este mês
-                </span>
-              </div>
-
-              {/* Card 3: Projetos */}
-              <div 
-                className={`relative overflow-hidden border p-5 rounded-2xl text-left transition-all duration-300 ease-in-out cursor-pointer ${
-                  hoveredCard === 3 
-                    ? 'border-emerald-500 shadow-lg shadow-emerald-500/10 bg-emerald-500/5' 
-                    : 'border-neutral-900/60 bg-[#0b0b0d]/90 hover:border-emerald-500/50'
-                }`}
-                onMouseEnter={() => setHoveredCard(3)}
-                onMouseLeave={() => setHoveredCard(null)}
-              >
-                {/* Corner brackets that appear on hover */}
-                {hoveredCard === 3 && (
-                  <>
-                    <div className="absolute top-3 left-3 w-6 h-6">
-                      <div className="absolute top-0 left-0 w-4 h-0.5 bg-emerald-500" />
-                      <div className="absolute top-0 left-0 w-0.5 h-4 bg-emerald-500" />
-                    </div>
-                    <div className="absolute bottom-3 right-3 w-6 h-6">
-                      <div className="absolute bottom-0 right-0 w-4 h-0.5 bg-emerald-500" />
-                      <div className="absolute bottom-0 right-0 w-0.5 h-4 bg-emerald-500" />
-                    </div>
-                  </>
-                )}
-                <span className="text-xs font-medium text-neutral-500 block">Projetos</span>
-                <span className="text-3xl font-bold text-white block mt-2 tracking-tight">
-                  {orders.filter(o => o.status === 'execucao').length}
-                </span>
-                <span className="text-[10px] font-bold text-emerald-500 inline-flex items-center gap-1 mt-3">
-                  ▲ +5% este mês
-                </span>
-              </div>
-
-              {/* Card 4: Conclusões */}
-              <div 
-                className={`relative overflow-hidden border p-5 rounded-2xl text-left transition-all duration-300 ease-in-out cursor-pointer ${
-                  hoveredCard === 4 
-                    ? 'border-amber-500 shadow-lg shadow-amber-500/10 bg-amber-500/5' 
-                    : 'border-neutral-900/60 bg-[#0b0b0d]/90 hover:border-amber-500/50'
-                }`}
-                onMouseEnter={() => setHoveredCard(4)}
-                onMouseLeave={() => setHoveredCard(null)}
-              >
-                {/* Corner brackets that appear on hover */}
-                {hoveredCard === 4 && (
-                  <>
-                    <div className="absolute top-3 left-3 w-6 h-6">
-                      <div className="absolute top-0 left-0 w-4 h-0.5 bg-amber-500" />
-                      <div className="absolute top-0 left-0 w-0.5 h-4 bg-amber-500" />
-                    </div>
-                    <div className="absolute bottom-3 right-3 w-6 h-6">
-                      <div className="absolute bottom-0 right-0 w-4 h-0.5 bg-amber-500" />
-                      <div className="absolute bottom-0 right-0 w-0.5 h-4 bg-amber-500" />
-                    </div>
-                  </>
-                )}
-                <span className="text-xs font-medium text-neutral-500 block">Conclusões</span>
-                <span className="text-3xl font-bold text-white block mt-2 tracking-tight">
-                  {orders.length > 0 ? `${Math.round((orders.filter(o => o.status === 'concluido').length / orders.length) * 100)}%` : "0%"}
-                </span>
-                <span className="text-[10px] font-bold text-amber-500 inline-flex items-center gap-1 mt-3">
-                  ▼ -15% este mês
-                </span>
-              </div>
-
-            </div>
-
-            {/* Middle Row Layout (Recent Activity Chart & Status Split) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              
-              {/* Left Column: Atividade Recente (8 Columns) */}
-              <div 
-                className="lg:col-span-8 group/animated-card relative overflow-hidden bg-[#0b0b0d]/95 border border-neutral-900/60 hover:border-neutral-800/80 p-6 rounded-2xl flex flex-col text-left transition-all duration-300"
-                onMouseEnter={() => setHoveredAtividade(true)}
-                onMouseLeave={() => setHoveredAtividade(false)}
-              >
-                {/* 1. Grid Layer Backdrop */}
-                <div className="pointer-events-none absolute inset-0 z-0 h-full w-full bg-transparent bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:16px_16px] bg-center opacity-70 [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)]" />
-
-                {/* 2. Ellipse Gradient (Spotlight) */}
-                <div 
-                  className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-700 ease-in-out flex items-center justify-center"
-                  style={{ opacity: hoveredAtividade ? 0.18 : 0.06 }}
-                >
-                  <div 
-                    className="w-[80%] h-[80%] rounded-full blur-[80px] transition-transform duration-1000 ease-out"
-                    style={{
-                      background: 'radial-gradient(circle, #ffffff 0%, transparent 70%)',
-                      transform: hoveredAtividade ? 'scale(1.15)' : 'scale(0.95)',
-                    }}
-                  />
+                              ) : (
+                                notifications.map(n => (
+                                  <div
+                                    key={n.id}
+                                    onClick={() => {
+                                      setNotifications(prev => prev.map(item => item.id === n.id ? { ...item, unread: false } : item));
+                                    }}
+                                    className="p-2.5 rounded-xl border border-neutral-900 bg-neutral-950/40 flex items-start gap-2.5 hover:bg-neutral-900/30 transition-all cursor-pointer"
+                                  >
+                                    <span className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${n.unread ? 'bg-red-500 animate-pulse' : 'bg-neutral-700'
+                                      }`}></span>
+                                    <div className="space-y-0.5 min-w-0">
+                                      <span className="text-xs font-semibold text-white block truncate text-left">{n.title}</span>
+                                      <span className="text-[11px] text-neutral-400 block leading-tight text-left">{n.desc}</span>
+                                      <span className="text-[9px] text-neutral-600 font-mono block pt-1 text-left">{n.time}</span>
+                                    </div>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          </motion.div>
+                        </>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 </div>
 
-                {/* 3. Layer4: Animated Responsive Wavy Wavebars in the background */}
-                <div className="absolute bottom-0 left-0 right-0 h-16 z-0 opacity-[0.03] group-hover/animated-card:opacity-[0.08] transition-opacity duration-500 pointer-events-none flex items-end justify-around px-8 overflow-hidden">
-                  {Array.from({ length: 28 }).map((_, i) => {
-                    const baseHeight = 12 + (Math.sin(i * 0.7) * 8) + (Math.cos(i * 0.3) * 6);
-                    const hoverHeight = baseHeight * 1.6;
-                    return (
-                      <div 
-                        key={i}
-                        className="w-1 bg-neutral-400 rounded-t transition-all duration-500 ease-in-out"
+                {/* 4 Summary Cards Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                  {/* Card 1: Ordens */}
+                  <div
+                    className={`relative overflow-hidden border p-5 rounded-2xl text-left transition-all duration-300 ease-in-out cursor-pointer ${hoveredCard === 1
+                        ? 'border-white shadow-lg shadow-white/5 bg-white/5'
+                        : 'border-neutral-900/60 bg-[#0b0b0d]/90 hover:border-white/50'
+                      }`}
+                    onMouseEnter={() => setHoveredCard(1)}
+                    onMouseLeave={() => setHoveredCard(null)}
+                  >
+                    {/* Corner brackets that appear on hover */}
+                    {hoveredCard === 1 && (
+                      <>
+                        <div className="absolute top-3 left-3 w-6 h-6">
+                          <div className="absolute top-0 left-0 w-4 h-0.5 bg-white" />
+                          <div className="absolute top-0 left-0 w-0.5 h-4 bg-white" />
+                        </div>
+                        <div className="absolute bottom-3 right-3 w-6 h-6">
+                          <div className="absolute bottom-0 right-0 w-4 h-0.5 bg-white" />
+                          <div className="absolute bottom-0 right-0 w-0.5 h-4 bg-white" />
+                        </div>
+                      </>
+                    )}
+                    <span className="text-xs font-medium text-neutral-500 block">Ordens</span>
+                    <span className="text-3xl font-bold text-white block mt-2 tracking-tight">
+                      {orders.length}
+                    </span>
+                    <span className="text-[10px] font-bold text-neutral-400 inline-flex items-center gap-1 mt-3">
+                      ▲ +12% este mês
+                    </span>
+                  </div>
+
+                  {/* Card 2: Clientes */}
+                  <div
+                    className={`relative overflow-hidden border p-5 rounded-2xl text-left transition-all duration-300 ease-in-out cursor-pointer ${hoveredCard === 2
+                        ? 'border-emerald-500 shadow-lg shadow-emerald-500/10 bg-emerald-500/5'
+                        : 'border-neutral-900/60 bg-[#0b0b0d]/90 hover:border-emerald-500/50'
+                      }`}
+                    onMouseEnter={() => setHoveredCard(2)}
+                    onMouseLeave={() => setHoveredCard(null)}
+                  >
+                    {/* Corner brackets that appear on hover */}
+                    {hoveredCard === 2 && (
+                      <>
+                        <div className="absolute top-3 left-3 w-6 h-6">
+                          <div className="absolute top-0 left-0 w-4 h-0.5 bg-emerald-500" />
+                          <div className="absolute top-0 left-0 w-0.5 h-4 bg-emerald-500" />
+                        </div>
+                        <div className="absolute bottom-3 right-3 w-6 h-6">
+                          <div className="absolute bottom-0 right-0 w-4 h-0.5 bg-emerald-500" />
+                          <div className="absolute bottom-0 right-0 w-0.5 h-4 bg-emerald-500" />
+                        </div>
+                      </>
+                    )}
+                    <span className="text-xs font-medium text-neutral-500 block">Clientes</span>
+                    <span className="text-3xl font-bold text-white block mt-2 tracking-tight">
+                      {clientsList.length}
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-500 inline-flex items-center gap-1 mt-3">
+                      ▲ +8% este mês
+                    </span>
+                  </div>
+
+                  {/* Card 3: Projetos */}
+                  <div
+                    className={`relative overflow-hidden border p-5 rounded-2xl text-left transition-all duration-300 ease-in-out cursor-pointer ${hoveredCard === 3
+                        ? 'border-emerald-500 shadow-lg shadow-emerald-500/10 bg-emerald-500/5'
+                        : 'border-neutral-900/60 bg-[#0b0b0d]/90 hover:border-emerald-500/50'
+                      }`}
+                    onMouseEnter={() => setHoveredCard(3)}
+                    onMouseLeave={() => setHoveredCard(null)}
+                  >
+                    {/* Corner brackets that appear on hover */}
+                    {hoveredCard === 3 && (
+                      <>
+                        <div className="absolute top-3 left-3 w-6 h-6">
+                          <div className="absolute top-0 left-0 w-4 h-0.5 bg-emerald-500" />
+                          <div className="absolute top-0 left-0 w-0.5 h-4 bg-emerald-500" />
+                        </div>
+                        <div className="absolute bottom-3 right-3 w-6 h-6">
+                          <div className="absolute bottom-0 right-0 w-4 h-0.5 bg-emerald-500" />
+                          <div className="absolute bottom-0 right-0 w-0.5 h-4 bg-emerald-500" />
+                        </div>
+                      </>
+                    )}
+                    <span className="text-xs font-medium text-neutral-500 block">Projetos</span>
+                    <span className="text-3xl font-bold text-white block mt-2 tracking-tight">
+                      {orders.filter(o => o.status === 'execucao').length}
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-500 inline-flex items-center gap-1 mt-3">
+                      ▲ +5% este mês
+                    </span>
+                  </div>
+
+                  {/* Card 4: Conclusões */}
+                  <div
+                    className={`relative overflow-hidden border p-5 rounded-2xl text-left transition-all duration-300 ease-in-out cursor-pointer ${hoveredCard === 4
+                        ? 'border-amber-500 shadow-lg shadow-amber-500/10 bg-amber-500/5'
+                        : 'border-neutral-900/60 bg-[#0b0b0d]/90 hover:border-amber-500/50'
+                      }`}
+                    onMouseEnter={() => setHoveredCard(4)}
+                    onMouseLeave={() => setHoveredCard(null)}
+                  >
+                    {/* Corner brackets that appear on hover */}
+                    {hoveredCard === 4 && (
+                      <>
+                        <div className="absolute top-3 left-3 w-6 h-6">
+                          <div className="absolute top-0 left-0 w-4 h-0.5 bg-amber-500" />
+                          <div className="absolute top-0 left-0 w-0.5 h-4 bg-amber-500" />
+                        </div>
+                        <div className="absolute bottom-3 right-3 w-6 h-6">
+                          <div className="absolute bottom-0 right-0 w-4 h-0.5 bg-amber-500" />
+                          <div className="absolute bottom-0 right-0 w-0.5 h-4 bg-amber-500" />
+                        </div>
+                      </>
+                    )}
+                    <span className="text-xs font-medium text-neutral-500 block">Conclusões</span>
+                    <span className="text-3xl font-bold text-white block mt-2 tracking-tight">
+                      {orders.length > 0 ? `${Math.round((orders.filter(o => o.status === 'concluido').length / orders.length) * 100)}%` : "0%"}
+                    </span>
+                    <span className="text-[10px] font-bold text-amber-500 inline-flex items-center gap-1 mt-3">
+                      ▼ -15% este mês
+                    </span>
+                  </div>
+
+                </div>
+
+                {/* Middle Row Layout (Recent Activity Chart & Status Split) */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+                  {/* Left Column: Atividade Recente (8 Columns) */}
+                  <div
+                    className="lg:col-span-8 group/animated-card relative overflow-hidden bg-[#0b0b0d]/95 border border-neutral-900/60 hover:border-neutral-800/80 p-6 rounded-2xl flex flex-col text-left transition-all duration-300"
+                    onMouseEnter={() => setHoveredAtividade(true)}
+                    onMouseLeave={() => setHoveredAtividade(false)}
+                  >
+                    {/* 1. Grid Layer Backdrop */}
+                    <div className="pointer-events-none absolute inset-0 z-0 h-full w-full bg-transparent bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:16px_16px] bg-center opacity-70 [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)]" />
+
+                    {/* 2. Ellipse Gradient (Spotlight) */}
+                    <div
+                      className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-700 ease-in-out flex items-center justify-center"
+                      style={{ opacity: hoveredAtividade ? 0.18 : 0.06 }}
+                    >
+                      <div
+                        className="w-[80%] h-[80%] rounded-full blur-[80px] transition-transform duration-1000 ease-out"
                         style={{
-                          height: hoveredAtividade ? `${hoverHeight}px` : `${baseHeight}px`,
-                          backgroundColor: hoveredAtividade ? (i % 3 === 0 ? '#ffffff' : '#a3a3a3') : '#52525b',
+                          background: 'radial-gradient(circle, #ffffff 0%, transparent 70%)',
+                          transform: hoveredAtividade ? 'scale(1.15)' : 'scale(0.95)',
                         }}
                       />
-                    );
-                  })}
-                </div>
-
-                {/* 4. Corner Tech badge */}
-                <div className="absolute top-4 right-32 z-10 pointer-events-none flex gap-1.5">
-                  <div className={`flex shrink-0 items-center rounded-full border border-white/5 bg-black/40 px-2 py-0.5 backdrop-blur-sm transition-all duration-300 ${hoveredAtividade ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}>
-                    <div className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                    <span className="ml-1.5 text-[9px] font-mono text-white/70">AUTO_CALIBRATE</span>
-                  </div>
-                </div>
-
-                {/* Content wrapper with relative z-10 */}
-                <div className="relative z-10 flex flex-col h-full w-full">
-                  <div className="flex justify-between items-center pb-4 mb-2">
-                    <h3 className="text-sm font-bold text-white tracking-tight">
-                      Atividade Recente
-                    </h3>
-                    <div className="relative">
-                      <select 
-                        value={demandPeriod}
-                        onChange={(e) => setDemandPeriod(e.target.value)}
-                        className="text-[10px] bg-neutral-900 text-neutral-400 font-sans font-bold pl-3 pr-6 py-1 rounded-lg border border-neutral-800/60 appearance-none focus:outline-none focus:border-neutral-700 cursor-pointer"
-                      >
-                        <option value="7d">Últimos 7 dias</option>
-                        <option value="30d">Últimos 30 dias</option>
-                        <option value="mes">Este mês</option>
-                        <option value="ano">Este ano</option>
-                      </select>
-                      <ChevronDown size={10} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                     </div>
-                  </div>
 
-                  {/* Styled BarChart Container */}
-                  <div className="h-56 w-full relative">
-                    <Visual3
-                      mainColor="#ffffff"
-                      secondaryColor="#737373"
-                      gridColor="rgba(255, 255, 255, 0.05)"
-                      badge1Text="+15,2%"
-                      badge2Text="+18,7%"
-                      tooltipTitle="Atividade de Calibração"
-                      tooltipDesc="Resposta em tempo real dos sensores e ordens de calibração."
-                      filterValue={demandPeriod}
-                      chartType="demand"
-                      customData={demandChartData}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column: Ordens por Status (4 Columns) */}
-              <div className="lg:col-span-4 bg-[#0b0b0d]/95 border border-neutral-900/60 p-6 rounded-2xl flex flex-col justify-between text-left">
-                <h3 className="text-sm font-bold text-white tracking-tight pb-2 border-b border-neutral-900/40">
-                  Ordens por Status
-                </h3>
-                
-                <div className="space-y-4 mt-4 grow flex flex-col justify-center">
-                  
-                  {/* Status 1: Aguardando */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      {/* Left circular segment mockup representation */}
-                      <div className="w-5 h-5 rounded-full border-2 border-dashed border-neutral-600 flex items-center justify-center">
-                        <div className="w-2.5 h-2.5 bg-neutral-600 rounded-full"></div>
-                      </div>
-                      <span className="text-xs text-neutral-400 font-medium">Aguardando</span>
-                    </div>
-                    <span className="text-sm font-bold text-white">
-                      {orders.filter(o => o.status === 'analise').length > 0 ? orders.filter(o => o.status === 'analise').length : 32}
-                    </span>
-                  </div>
-
-                  {/* Status 2: Em andamento */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full border-2 border-neutral-500 flex items-center justify-center">
-                        <div className="w-2.5 h-2.5 bg-blue-400 rounded-full shadow-[0_0_8px_rgba(96,165,250,0.4)]"></div>
-                      </div>
-                      <span className="text-xs text-neutral-400 font-medium">Em andamento</span>
-                    </div>
-                    <span className="text-sm font-bold text-white">
-                      {orders.filter(o => o.status === 'execucao').length > 0 ? orders.filter(o => o.status === 'execucao').length : 48}
-                    </span>
-                  </div>
-
-                  {/* Status 3: Concluídas */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full border-2 border-emerald-800 flex items-center justify-center">
-                        <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.4)]"></div>
-                      </div>
-                      <span className="text-xs text-neutral-400 font-medium">Concluídas</span>
-                    </div>
-                    <span className="text-sm font-bold text-white">
-                      {orders.filter(o => o.status === 'concluido').length > 0 ? orders.filter(o => o.status === 'concluido').length : 36}
-                    </span>
-                  </div>
-
-                  {/* Status 4: Canceladas */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full border-2 border-red-900/50 flex items-center justify-center">
-                        <div className="w-2.5 h-2.5 bg-red-500/80 rounded-full"></div>
-                      </div>
-                      <span className="text-xs text-neutral-400 font-medium">Canceladas</span>
-                    </div>
-                    <span className="text-sm font-bold text-white">
-                      {orders.filter(o => o.status === 'impedido').length > 0 ? orders.filter(o => o.status === 'impedido').length : 12}
-                    </span>
-                  </div>
-
-                </div>
-              </div>
-
-            </div>
-
-            {/* Bottom Row: Últimas Ordens Table */}
-            <div className="bg-[#0b0b0d]/95 border border-neutral-900/60 p-6 rounded-2xl text-left">
-              <div className="flex justify-between items-center pb-4 mb-2 border-b border-neutral-900/40">
-                <h3 className="text-sm font-bold text-white tracking-tight">
-                  Últimas Ordens
-                </h3>
-                <button 
-                  onClick={() => setActiveTab('orders')} 
-                  className="text-xs text-neutral-400 hover:text-white font-sans font-bold cursor-pointer transition-colors"
-                >
-                  Ver todas
-                </button>
-              </div>
-
-              {/* Table Container */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="text-neutral-500 font-medium text-xs font-sans border-b border-neutral-900/40">
-                      <th className="pb-3 pt-1">ID</th>
-                      <th className="pb-3 pt-1">Cliente</th>
-                      <th className="pb-3 pt-1">Serviço</th>
-                      <th className="pb-3 pt-1">Status</th>
-                      <th className="pb-3 pt-1">Atualizado</th>
-                      <th className="pb-3 pt-1 text-right"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-900/20 font-sans text-xs">
-                    {orders.slice(0, 5).map((os) => (
-                      <tr key={os.id} className="hover:bg-neutral-800/10 transition-colors">
-                        <td className="py-3.5 font-bold text-neutral-300">#{os.id.slice(0, 7)}</td>
-                        <td className="py-3.5 text-white font-semibold">{os.client}</td>
-                        <td className="py-3.5 text-neutral-400">{os.project.split(':')[1] || os.project}</td>
-                        <td className="py-3.5">
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                            os.status === 'execucao' 
-                              ? 'bg-blue-950/20 text-blue-400 border-blue-800/30' 
-                              : os.status === 'analise'
-                              ? 'bg-amber-950/20 text-amber-400 border-amber-800/30'
-                              : os.status === 'concluido'
-                              ? 'bg-emerald-950/20 text-emerald-400 border-emerald-800/30'
-                              : 'bg-red-950/20 text-red-400 border-red-800/30'
-                          }`}>
-                            <span className={`w-1 h-1 rounded-full ${
-                              os.status === 'execucao' ? 'bg-blue-400' :
-                              os.status === 'analise' ? 'bg-amber-400' :
-                              os.status === 'concluido' ? 'bg-emerald-400' : 'bg-red-400'
-                            }`} />
-                            {os.status === 'execucao' ? 'Em andamento' :
-                             os.status === 'analise' ? 'Aguardando' :
-                             os.status === 'concluido' ? 'Concluída' : 'Cancelada'}
-                          </span>
-                        </td>
-                        <td className="py-3.5 text-neutral-500 font-medium">
-                          {os.lastUpdate ? os.lastUpdate : 'Hoje 14:32'}
-                        </td>
-                        <td className="py-3.5 text-right">
-                          <button 
-                            onClick={() => {
-                              setActiveTab('orders');
+                    {/* 3. Layer4: Animated Responsive Wavy Wavebars in the background */}
+                    <div className="absolute bottom-0 left-0 right-0 h-16 z-0 opacity-[0.03] group-hover/animated-card:opacity-[0.08] transition-opacity duration-500 pointer-events-none flex items-end justify-around px-8 overflow-hidden">
+                      {Array.from({ length: 28 }).map((_, i) => {
+                        const baseHeight = 12 + (Math.sin(i * 0.7) * 8) + (Math.cos(i * 0.3) * 6);
+                        const hoverHeight = baseHeight * 1.6;
+                        return (
+                          <div
+                            key={i}
+                            className="w-1 bg-neutral-400 rounded-t transition-all duration-500 ease-in-out"
+                            style={{
+                              height: hoveredAtividade ? `${hoverHeight}px` : `${baseHeight}px`,
+                              backgroundColor: hoveredAtividade ? (i % 3 === 0 ? '#ffffff' : '#a3a3a3') : '#52525b',
                             }}
-                            className="text-neutral-500 hover:text-white p-1 rounded transition-colors cursor-pointer"
+                          />
+                        );
+                      })}
+                    </div>
+
+                    {/* 4. Corner Tech badge */}
+                    <div className="absolute top-4 right-32 z-10 pointer-events-none flex gap-1.5">
+                      <div className={`flex shrink-0 items-center rounded-full border border-white/5 bg-black/40 px-2 py-0.5 backdrop-blur-sm transition-all duration-300 ${hoveredAtividade ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}>
+                        <div className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                        <span className="ml-1.5 text-[9px] font-mono text-white/70">AUTO_CALIBRATE</span>
+                      </div>
+                    </div>
+
+                    {/* Content wrapper with relative z-10 */}
+                    <div className="relative z-10 flex flex-col h-full w-full">
+                      <div className="flex justify-between items-center pb-4 mb-2">
+                        <h3 className="text-sm font-bold text-white tracking-tight">
+                          Atividade Recente
+                        </h3>
+                        <div className="relative">
+                          <select
+                            value={demandPeriod}
+                            onChange={(e) => setDemandPeriod(e.target.value)}
+                            className="text-[10px] bg-neutral-900 text-neutral-400 font-sans font-bold pl-3 pr-6 py-1 rounded-lg border border-neutral-800/60 appearance-none focus:outline-none focus:border-neutral-700 cursor-pointer"
                           >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {/* fallback mock row to look exactly like the screenshot ID #05-1023 */}
-                    {orders.length === 0 && (
-                      <tr className="hover:bg-neutral-800/10 transition-colors">
-                        <td className="py-3.5 font-bold text-neutral-300">#05-1023</td>
-                        <td className="py-3.5 text-white font-semibold">Lucas Andrade</td>
-                        <td className="py-3.5 text-neutral-400">Manutenção Elétrica</td>
-                        <td className="py-3.5">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-950/20 text-blue-400 border-blue-800/30">
-                            <span className="w-1 h-1 rounded-full bg-blue-400" />
-                            Em andamento
-                          </span>
-                        </td>
-                        <td className="py-3.5 text-neutral-500 font-medium">Hoje 14:32</td>
-                        <td className="py-3.5 text-right">
-                          <button className="text-neutral-500 hover:text-white p-1 rounded transition-colors cursor-pointer">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
-                          </button>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                            <option value="7d">Últimos 7 dias</option>
+                            <option value="30d">Últimos 30 dias</option>
+                            <option value="mes">Este mês</option>
+                            <option value="ano">Este ano</option>
+                          </select>
+                          <ChevronDown size={10} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                        </div>
+                      </div>
 
-            {/* Bottom curved aesthetic plate with Infinity icon matching Image 4 */}
-            <div className="relative mt-auto pt-6 flex justify-center items-end select-none pointer-events-none w-full">
-              <div className="z-10 relative flex justify-center items-center pb-2 pointer-events-auto">
-                <div className="w-14 h-14 bg-[#030303] border-2 border-neutral-800 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(255,255,255,0.05)] transition-transform hover:scale-105 cursor-pointer">
-                  <div className="w-10 h-10 bg-neutral-900 border border-neutral-700 rounded-full flex items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-white">
-                      <path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 1 0 0-8c-2 0-4 1.33-6 4Z"></path>
-                    </svg>
+                      {/* Styled BarChart Container */}
+                      <div className="h-56 w-full relative">
+                        <Visual3
+                          mainColor="#ffffff"
+                          secondaryColor="#737373"
+                          gridColor="rgba(255, 255, 255, 0.05)"
+                          badge1Text="+15,2%"
+                          badge2Text="+18,7%"
+                          tooltipTitle="Atividade de Calibração"
+                          tooltipDesc="Resposta em tempo real dos sensores e ordens de calibração."
+                          filterValue={demandPeriod}
+                          chartType="demand"
+                          customData={demandChartData}
+                        />
+                      </div>
+                    </div>
                   </div>
+
+                  {/* Right Column: Ordens por Status (4 Columns) */}
+                  <div className="lg:col-span-4 bg-[#0b0b0d]/95 border border-neutral-900/60 p-6 rounded-2xl flex flex-col justify-between text-left">
+                    <h3 className="text-sm font-bold text-white tracking-tight pb-2 border-b border-neutral-900/40">
+                      Ordens por Status
+                    </h3>
+
+                    <div className="space-y-4 mt-4 grow flex flex-col justify-center">
+
+                      {/* Status 1: Aguardando */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          {/* Left circular segment mockup representation */}
+                          <div className="w-5 h-5 rounded-full border-2 border-dashed border-neutral-600 flex items-center justify-center">
+                            <div className="w-2.5 h-2.5 bg-neutral-600 rounded-full"></div>
+                          </div>
+                          <span className="text-xs text-neutral-400 font-medium">Aguardando</span>
+                        </div>
+                        <span className="text-sm font-bold text-white">
+                          {orders.filter(o => o.status === 'analise').length > 0 ? orders.filter(o => o.status === 'analise').length : 32}
+                        </span>
+                      </div>
+
+                      {/* Status 2: Em andamento */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-5 h-5 rounded-full border-2 border-neutral-500 flex items-center justify-center">
+                            <div className="w-2.5 h-2.5 bg-blue-400 rounded-full shadow-[0_0_8px_rgba(96,165,250,0.4)]"></div>
+                          </div>
+                          <span className="text-xs text-neutral-400 font-medium">Em andamento</span>
+                        </div>
+                        <span className="text-sm font-bold text-white">
+                          {orders.filter(o => o.status === 'execucao').length > 0 ? orders.filter(o => o.status === 'execucao').length : 48}
+                        </span>
+                      </div>
+
+                      {/* Status 3: Concluídas */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-5 h-5 rounded-full border-2 border-emerald-800 flex items-center justify-center">
+                            <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.4)]"></div>
+                          </div>
+                          <span className="text-xs text-neutral-400 font-medium">Concluídas</span>
+                        </div>
+                        <span className="text-sm font-bold text-white">
+                          {orders.filter(o => o.status === 'concluido').length > 0 ? orders.filter(o => o.status === 'concluido').length : 36}
+                        </span>
+                      </div>
+
+                      {/* Status 4: Canceladas */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-5 h-5 rounded-full border-2 border-red-900/50 flex items-center justify-center">
+                            <div className="w-2.5 h-2.5 bg-red-500/80 rounded-full"></div>
+                          </div>
+                          <span className="text-xs text-neutral-400 font-medium">Canceladas</span>
+                        </div>
+                        <span className="text-sm font-bold text-white">
+                          {orders.filter(o => o.status === 'impedido').length > 0 ? orders.filter(o => o.status === 'impedido').length : 12}
+                        </span>
+                      </div>
+
+                    </div>
+                  </div>
+
                 </div>
-              </div>
-            </div>
 
-          </div>
-        )}
+                {/* Bottom Row: Últimas Ordens Table */}
+                <div className="bg-[#0b0b0d]/95 border border-neutral-900/60 p-6 rounded-2xl text-left">
+                  <div className="flex justify-between items-center pb-4 mb-2 border-b border-neutral-900/40">
+                    <h3 className="text-sm font-bold text-white tracking-tight">
+                      Últimas Ordens
+                    </h3>
+                    <button
+                      onClick={() => setActiveTab('orders')}
+                      className="text-xs text-neutral-400 hover:text-white font-sans font-bold cursor-pointer transition-colors"
+                    >
+                      Ver todas
+                    </button>
+                  </div>
 
-        {/* ====================================================
-            TAB 2: 'projects' (Active Dimensions - Image 8)
-            ==================================================== */}
-        {activeTab === 'projects' && (
-          <div className="p-8 md:p-12 space-y-8 flex flex-col grow">
-            
-            {/* Upper Metric Counters */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-              
-              {/* Box 1 */}
-              <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center">
-                <div className="text-left space-y-1">
-                  <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">Total de Nós Ativos</span>
-                  <span className="text-3xl font-mono font-black text-white block">{totalOSCount}</span>
-                </div>
-                <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-[#777777]">
-                  <Zap size={16} />
-                </div>
-              </div>
-
-              {/* Box 2 */}
-              <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center">
-                <div className="text-left space-y-1">
-                  <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">Em Processo Operacional</span>
-                  <span className="text-3xl font-mono font-black text-white block">{inMaintenanceCount}</span>
-                </div>
-                <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-[#777777]">
-                  <Wrench size={16} />
-                </div>
-              </div>
-
-              {/* Box 3 */}
-              <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center">
-                <div className="text-left space-y-1">
-                  <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">Verificação Concluída</span>
-                  <span className="text-3xl font-mono font-black text-white block">{readyCount}</span>
-                </div>
-                <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-[#777777]">
-                  <CheckCircle2 size={16} />
-                </div>
-              </div>
-
-            </div>
-
-            {/* Title Block */}
-            <div className="text-left space-y-1.5 border-b border-white/5 pb-4">
-              <h2 className="text-lg md:text-xl font-mono font-black tracking-tight text-white uppercase">
-                DIMENSÕES ATIVAS
-              </h2>
-              <p className="text-xs text-[#777777] font-sans max-w-2xl leading-relaxed">
-                Experimente uma nova dimensão de gerenciamento de projetos. Monitore iniciativas tecnológicas de ponta e mergulhe em mundos além da imaginação.
-              </p>
-            </div>
-
-            {/* Content Layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-              
-              {/* Left Side: Projects Grid (8 Columns) */}
-              <div className="lg:col-span-8 space-y-4">
-                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl text-left">
-                  <h3 className="text-xs font-mono font-black uppercase tracking-wider text-white mb-4">
-                    Índices de Dimensão
-                  </h3>
-
+                  {/* Table Container */}
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-white/5 text-[#777777] font-mono text-[9px] uppercase tracking-wider">
-                          <th className="py-3 font-semibold">Cód. Projeto</th>
-                          <th className="py-3 font-semibold">Cliente Parceiro</th>
-                          <th className="py-3 font-semibold">Perfil da Iniciativa</th>
-                          <th className="py-3 font-semibold">Estado do Sistema</th>
-                          <th className="py-3 font-semibold text-center">Código do Processo</th>
-                          <th className="py-3 font-semibold text-right">Ação</th>
+                        <tr className="text-neutral-500 font-medium text-xs font-sans border-b border-neutral-900/40">
+                          <th className="pb-3 pt-1">ID</th>
+                          <th className="pb-3 pt-1">Cliente</th>
+                          <th className="pb-3 pt-1">Serviço</th>
+                          <th className="pb-3 pt-1">Status</th>
+                          <th className="pb-3 pt-1">Atualizado</th>
+                          <th className="pb-3 pt-1 text-right"></th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/5 font-mono text-xs">
-                        {orders.map((os) => (
-                          <tr key={os.id} className="hover:bg-white/2 transition-colors">
-                            <td className="py-3 text-white font-bold font-mono">#{os.id}</td>
-                            <td className="py-3 text-white font-sans">{os.client}</td>
-                            <td className="py-3 text-[#777777] truncate max-w-[180px]">{os.project}</td>
-                            <td className="py-3">
-                              <span className={`text-[8px] font-bold px-2 py-0.5 rounded border uppercase font-mono ${
-                                os.status === 'execucao' 
-                                  ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' 
+                      <tbody className="divide-y divide-neutral-900/20 font-sans text-xs">
+                        {orders.slice(0, 5).map((os) => (
+                          <tr key={os.id} className="hover:bg-neutral-800/10 transition-colors">
+                            <td className="py-3.5 font-bold text-neutral-300">#{os.id.slice(0, 7)}</td>
+                            <td className="py-3.5 text-white font-semibold">{os.client}</td>
+                            <td className="py-3.5 text-neutral-400">{os.project.split(':')[1] || os.project}</td>
+                            <td className="py-3.5">
+                              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${os.status === 'execucao'
+                                  ? 'bg-blue-950/20 text-blue-400 border-blue-800/30'
                                   : os.status === 'analise'
-                                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                                  : os.status === 'concluido'
-                                  ? 'bg-green-500/10 text-green-400 border-green-500/20'
-                                  : 'bg-red-500/10 text-red-400 border-red-500/20'
-                              }`}>
-                                {os.status === 'execucao' ? 'Em Reparo' :
-                                 os.status === 'analise' ? 'Aguardando Peças' :
-                                 os.status === 'concluido' ? 'Pronto' : 'Bloqueado'}
+                                    ? 'bg-amber-950/20 text-amber-400 border-amber-800/30'
+                                    : os.status === 'concluido'
+                                      ? 'bg-emerald-950/20 text-emerald-400 border-emerald-800/30'
+                                      : 'bg-red-950/20 text-red-400 border-red-800/30'
+                                }`}>
+                                <span className={`w-1 h-1 rounded-full ${os.status === 'execucao' ? 'bg-blue-400' :
+                                    os.status === 'analise' ? 'bg-amber-400' :
+                                      os.status === 'concluido' ? 'bg-emerald-400' : 'bg-red-400'
+                                  }`} />
+                                {os.status === 'execucao' ? 'Em andamento' :
+                                  os.status === 'analise' ? 'Aguardando' :
+                                    os.status === 'concluido' ? 'Concluída' : 'Cancelada'}
                               </span>
                             </td>
-                            <td className="py-3 text-center text-white font-bold">{os.startDate}</td>
-                            <td className="py-3 text-right">
+                            <td className="py-3.5 text-neutral-500 font-medium">
+                              {os.lastUpdate ? os.lastUpdate : 'Hoje 14:32'}
+                            </td>
+                            <td className="py-3.5 text-right">
                               <button
-                                onClick={() => handleToggleFeatured(os.id)}
-                                className={`p-1.5 rounded-lg transition-all cursor-pointer mr-1 ${
-                                  os.featured 
-                                    ? 'text-amber-400 bg-amber-500/10' 
-                                    : 'text-neutral-500 hover:text-amber-400 hover:bg-amber-500/10'
-                                }`}
-                                title={os.featured ? "Remover dos Destaques" : "Destacar na Home"}
+                                onClick={() => {
+                                  setActiveTab('orders');
+                                }}
+                                className="text-neutral-500 hover:text-white p-1 rounded transition-colors cursor-pointer"
                               >
-                                <Star size={13} fill={os.featured ? "currentColor" : "none"} />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteOrder(os.id)}
-                                className="p-1.5 text-neutral-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all cursor-pointer"
-                                title="Excluir Projeto"
-                              >
-                                <Trash2 size={13} />
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
                               </button>
                             </td>
                           </tr>
                         ))}
+                        {/* fallback mock row to look exactly like the screenshot ID #05-1023 */}
+                        {orders.length === 0 && (
+                          <tr className="hover:bg-neutral-800/10 transition-colors">
+                            <td className="py-3.5 font-bold text-neutral-300">#05-1023</td>
+                            <td className="py-3.5 text-white font-semibold">Lucas Andrade</td>
+                            <td className="py-3.5 text-neutral-400">Manutenção Elétrica</td>
+                            <td className="py-3.5">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-950/20 text-blue-400 border-blue-800/30">
+                                <span className="w-1 h-1 rounded-full bg-blue-400" />
+                                Em andamento
+                              </span>
+                            </td>
+                            <td className="py-3.5 text-neutral-500 font-medium">Hoje 14:32</td>
+                            <td className="py-3.5 text-right">
+                              <button className="text-neutral-500 hover:text-white p-1 rounded transition-colors cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                              </button>
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
                     </table>
                   </div>
                 </div>
-              </div>
 
-              {/* Right Side: Milestones (4 Columns) */}
-              <div className="lg:col-span-4 space-y-4 text-left">
-                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4">
-                  <h3 className="text-xs font-mono font-black uppercase tracking-wider text-white">
-                    MARCOS TÉCNICOS
-                  </h3>
-
-                  <div className="space-y-4 relative pl-4 border-l border-white/5 font-mono text-xs">
-                    
-                    {/* Node 1 */}
-                    <div className="space-y-1 relative">
-                      <div className="w-2.5 h-2.5 bg-white rounded-full absolute -left-[21px] top-1"></div>
-                      <span className="text-[9px] text-[#777777] uppercase block">Hoje, 14:00 UTC</span>
-                      <h4 className="text-white font-bold leading-snug">Revisão de Calibração Apple (Unidade Alpha-7)</h4>
-                      <p className="text-[10px] text-[#777777] leading-relaxed">Verificação de escalas de frequência TrueTone de alta fidelidade no laboratório.</p>
+                {/* Bottom curved aesthetic plate with Infinity icon matching Image 4 */}
+                <div className="relative mt-auto pt-6 flex justify-center items-end select-none pointer-events-none w-full">
+                  <div className="z-10 relative flex justify-center items-center pb-2 pointer-events-auto">
+                    <div className="w-14 h-14 bg-[#030303] border-2 border-neutral-800 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(255,255,255,0.05)] transition-transform hover:scale-105 cursor-pointer">
+                      <div className="w-10 h-10 bg-neutral-900 border border-neutral-700 rounded-full flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-white">
+                          <path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 1 0 0-8c-2 0-4 1.33-6 4Z"></path>
+                        </svg>
+                      </div>
                     </div>
-
-                    {/* Node 2 */}
-                    <div className="space-y-1 relative">
-                      <div className="w-2.5 h-2.5 bg-[#777777] rounded-full absolute -left-[21px] top-1"></div>
-                      <span className="text-[9px] text-[#777777] uppercase block">Amanhã, 09:00 UTC</span>
-                      <h4 className="text-white font-bold leading-snug">Atualização de Progresso do Cliente (Sessão Virtual)</h4>
-                      <p className="text-[10px] text-[#777777] leading-relaxed">Logs de geração de sequência automática enviados aos contatos verificados.</p>
-                    </div>
-
-                    {/* Node 3 */}
-                    <div className="space-y-1 relative">
-                      <div className="w-2.5 h-2.5 bg-[#777777] rounded-full absolute -left-[21px] top-1"></div>
-                      <span className="text-[9px] text-[#777777] uppercase block">Sex, 17:00 UTC</span>
-                      <h4 className="text-white font-bold leading-snug">Sincronização do Banco de Dados do Laboratório</h4>
-                      <p className="text-[10px] text-[#777777] leading-relaxed">Indisponibilidade esperada no nó de cluster na nuvem (Estimado: 2 min).</p>
-                    </div>
-
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-          </div>
-        )}
-
-        {/* ====================================================
-            TAB 3: 'messaging' (Encrypted Secure Comms - Image 6)
-            ==================================================== */}
-        {activeTab === 'messaging' && (
-          <div className="p-8 md:p-12 flex flex-col grow select-none h-[90vh]">
-            
-            {/* Header */}
-            <div className="flex justify-between items-center pb-4 border-b border-white/5 mb-6 text-left shrink-0">
-              <div className="space-y-1">
-                <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">ENCRYPTED TERMINAL</span>
-                <h2 className="text-lg font-mono font-black text-white uppercase tracking-tight">SECURE COMMS PROTOCOL</h2>
-              </div>
-              <div className="bg-[#111111] border border-white/5 px-3 py-1.5 rounded-lg flex items-center gap-2 font-mono text-[10px] text-[#777777]">
-                <Shield size={12} className="text-[#777777]" />
-                CONNECTION: SECURED
-              </div>
-            </div>
-
-            {/* Chat Workspace */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch grow min-h-0">
-              
-              {/* Peer node lists (4 Columns) */}
-              <div className="lg:col-span-4 bg-[#111111] border border-white/5 rounded-2xl flex flex-col min-h-0">
-                <div className="p-4 border-b border-white/5">
-                  <div className="relative">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777777]" size={12} />
-                    <input 
-                      type="text" 
-                      placeholder="Search active peers..."
-                      className="w-full bg-[#050505] text-[11px] text-white border border-white/5 rounded-lg pl-9 pr-3 py-1.5 focus:border-white/20 focus:outline-none font-mono"
-                    />
                   </div>
                 </div>
 
-                <div className="overflow-y-auto grow p-2 space-y-1 text-left">
-                  {threads.map(t => (
-                    <button
-                      key={t.id}
-                      onClick={() => setActiveThreadId(t.id)}
-                      className={`w-full p-3.5 rounded-xl flex items-center gap-3 transition-colors text-left cursor-pointer ${
-                        t.id === activeThreadId ? 'bg-white/5 border border-white/10' : 'border border-transparent hover:bg-white/2'
-                      }`}
-                    >
-                      <div className="relative shrink-0">
-                        <img src={t.avatar} alt={t.name} className="w-10 h-10 rounded-lg object-cover border border-white/10" />
-                        <div className={`w-2.5 h-2.5 rounded-full border-2 border-[#111111] absolute -bottom-1 -right-1 ${
-                          t.status === 'active' ? 'bg-green-500 animate-pulse' : 'bg-red-500/80'
-                        }`}></div>
-                      </div>
-                      
-                      <div className="flex-grow min-w-0 font-mono">
-                        <div className="flex justify-between items-baseline">
-                          <h4 className="text-xs font-bold text-white truncate">{t.name}</h4>
-                        </div>
-                        <p className="text-[10px] text-[#777777] truncate mt-0.5">{t.role}</p>
-                        <p className="text-[9px] text-[#777777]/60 truncate mt-1 italic">{t.subtext}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
               </div>
-
-              {/* Chat pane (8 Columns) */}
-              <div className="lg:col-span-8 bg-[#111111] border border-white/5 rounded-2xl flex flex-col min-h-0">
-                
-                {/* Active contact bar */}
-                <div className="p-4 border-b border-white/5 flex justify-between items-center shrink-0">
-                  <div className="flex items-center gap-3 text-left">
-                    <img src={activeThread.avatar} alt={activeThread.name} className="w-9 h-9 rounded-lg object-cover border border-white/10" />
-                    <div>
-                      <h4 className="text-xs font-mono font-bold text-white uppercase">{activeThread.name}</h4>
-                      <p className="text-[9px] font-mono uppercase text-green-400/80 tracking-widest flex items-center gap-1 mt-0.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> Verified Node Access
-                      </p>
-                    </div>
-                  </div>
-                  <div className="font-mono text-[9px] text-[#777777]">S_KEY: {activeThread.id.toUpperCase()}_NODE_KEY_OK</div>
-                </div>
-
-                {/* Messages Log */}
-                <div className="grow overflow-y-auto p-6 space-y-6">
-                  {activeThread.messages.map((m, idx) => (
-                    <div key={m.id || idx} className={`flex ${m.sender === 'operator' ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-md p-4 rounded-2xl text-left space-y-2.5 ${
-                        m.sender === 'operator' 
-                          ? 'bg-white text-black rounded-tr-none' 
-                          : 'bg-[#0c0c0c] text-white border border-white/5 rounded-tl-none'
-                      }`}>
-                        <p className="text-xs font-sans leading-relaxed">{m.text}</p>
-
-                        {/* File Attachment Card */}
-                        {m.attachment && (
-                          <div className={`p-3 rounded-xl flex items-center justify-between gap-4 font-mono text-xs ${
-                            m.sender === 'operator' ? 'bg-black/5 border border-black/10' : 'bg-[#111111] border border-white/5'
-                          }`}>
-                            <div className="flex items-center gap-2.5">
-                              <div className="bg-white/5 p-1.5 rounded border border-white/5">
-                                <FileText size={14} className={m.sender === 'operator' ? 'text-black' : 'text-white'} />
-                              </div>
-                              <div className="text-left font-mono">
-                                <span className={`text-[10px] font-bold block truncate max-w-[150px] ${m.sender === 'operator' ? 'text-black' : 'text-white'}`}>{m.attachment.name}</span>
-                                <span className="text-[8px] text-[#777777] block">{m.attachment.size} • V{m.attachment.version}</span>
-                              </div>
-                            </div>
-                            <button 
-                              onClick={() => triggerToast(`Attachment download initialized: ${m.attachment?.name}`)}
-                              className={`p-1.5 rounded-lg transition-all ${
-                                m.sender === 'operator' ? 'text-black hover:bg-black/10' : 'text-[#777777] hover:text-white hover:bg-white/5'
-                              }`}
-                            >
-                              <Download size={13} />
-                            </button>
-                          </div>
-                        )}
-
-                        <span className={`text-[8px] font-mono uppercase block mt-1.5 text-right ${m.sender === 'operator' ? 'text-black/50' : 'text-[#777777]'}`}>
-                          {m.time}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Secure sequence transmitter */}
-                <form onSubmit={handleSendMessage} className="p-4 border-t border-white/5 flex gap-3 shrink-0">
-                  <input
-                    type="text"
-                    value={chatInputText}
-                    onChange={(e) => setChatInputText(e.target.value)}
-                    placeholder="Transmit sequence (Ctrl+Enter to send)..."
-                    className="flex-grow bg-[#050505] text-xs text-white border border-white/5 rounded-xl px-4 py-3 focus:outline-none focus:border-white/20 font-mono"
-                  />
-                  <button 
-                    type="submit"
-                    className="bg-white hover:bg-neutral-200 text-black px-5 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer"
-                  >
-                    Send <Send size={12} />
-                  </button>
-                </form>
-
-              </div>
-
-            </div>
-
-          </div>
-        )}
-
-        {/* ====================================================
-            TAB 4: 'files' (Blueprints & Files Cabinet)
-            ==================================================== */}
-        {activeTab === 'files' && (
-          <div className="p-6 md:p-8 space-y-6 flex flex-col grow text-left">
-            
-            {/* Main Card Wrapper */}
-            <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-6 sm:p-8 rounded-2xl flex flex-col text-left relative overflow-hidden">
-              
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-900/40">
-                <div className="space-y-0.5">
-                  <h1 className="text-3xl font-display text-white tracking-tight leading-none uppercase">Arquivos</h1>
-                  <p className="text-xs text-neutral-500 font-sans font-medium">Gerencie documentos e mídias</p>
-                </div>
-                <button 
-                  onClick={() => setShowUploadModal(true)} 
-                  className="bg-white text-black font-sans font-bold text-[11px] px-4 py-2.5 rounded-xl uppercase tracking-wider flex items-center gap-1 hover:bg-neutral-200 transition-all cursor-pointer shadow-md"
-                >
-                  <Plus size={13} strokeWidth={3} />
-                  <span>Upload</span>
-                </button>
-              </div>
-
-              {/* Search & filters row */}
-              <div className="flex flex-col sm:flex-row gap-3 mt-6">
-                {/* Search Input */}
-                <div className="relative flex-1">
-                  <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
-                  <input 
-                    type="text" 
-                    placeholder="Buscar arquivos..." 
-                    value={fileSearchQuery}
-                    onChange={(e) => setFileSearchQuery(e.target.value)}
-                    className="w-full bg-[#121214] border border-neutral-800 text-xs text-white pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-neutral-700 font-sans"
-                  />
-                </div>
-                {/* Format Filter Dropdown */}
-                <div className="relative w-full sm:w-44">
-                  <select 
-                    value={fileTypeFilter}
-                    onChange={(e) => setFileTypeFilter(e.target.value)}
-                    className="w-full bg-[#121214] border border-neutral-800 text-xs text-white px-4 py-3 rounded-xl appearance-none focus:outline-none focus:border-neutral-700 font-sans font-medium"
-                  >
-                    <option value="Todos">Todos</option>
-                    <option value="PDF">PDF</option>
-                    <option value="JPG">JPG / Imagens</option>
-                    <option value="DWG">DWG</option>
-                    <option value="XLSX">XLSX / Planilhas</option>
-                  </select>
-                  <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
-                </div>
-              </div>
-
-              {/* Files Stack */}
-              <div className="space-y-3 mt-6">
-                {allFiles
-                  .filter(file => {
-                    const matchesSearch = file.name.toLowerCase().includes(fileSearchQuery.toLowerCase());
-                    let matchesType = true;
-                    if (fileTypeFilter !== 'Todos') {
-                      if (fileTypeFilter === 'JPG') {
-                        matchesType = ['JPG', 'PNG', 'JPEG', 'WEBP', 'GIF', 'IMAGE'].includes(file.type.toUpperCase());
-                      } else {
-                        matchesType = file.type.toUpperCase() === fileTypeFilter.toUpperCase();
-                      }
-                    }
-                    return matchesSearch && matchesType;
-                  })
-                  .map((file, idx) => {
-                    return (
-                      <div key={idx} className="bg-[#121214]/60 border border-neutral-900/60 p-4 rounded-xl flex items-center justify-between hover:border-neutral-800/80 transition-all">
-                        <div className="flex items-center gap-3">
-                          {/* File Icon Card */}
-                          <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-[10px] uppercase border border-current/15 ${file.iconColor}`}>
-                            {file.type}
-                          </div>
-                          <div className="flex flex-col text-left">
-                            <span className="text-sm font-sans font-semibold text-white leading-tight">{file.name}</span>
-                            <span className="text-xs font-sans text-neutral-500 mt-1">
-                              {file.type} • {file.size} • {file.date} {file.orderId ? `• OS #${file.orderId}` : ''}
-                            </span>
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center gap-3">
-                          {/* Download button */}
-                          <button 
-                            onClick={() => triggerToast(`Download de "${file.name}" iniciado.`)}
-                            className="p-2 hover:text-white text-neutral-400 hover:bg-white/5 rounded-xl transition-all cursor-pointer"
-                            title="Download"
-                          >
-                            <Download size={15} />
-                          </button>
-
-                          {/* Options dots menu / Delete */}
-                          <button 
-                            onClick={() => handleDeleteFile(file.name, file.orderId)}
-                            className="p-2 hover:text-red-400 text-neutral-500 hover:bg-white/5 rounded-xl transition-all cursor-pointer"
-                            title="Excluir"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                {allFiles.filter(file => {
-                  const matchesSearch = file.name.toLowerCase().includes(fileSearchQuery.toLowerCase());
-                  let matchesType = true;
-                  if (fileTypeFilter !== 'Todos') {
-                    if (fileTypeFilter === 'JPG') {
-                      matchesType = ['JPG', 'PNG', 'JPEG', 'WEBP', 'GIF', 'IMAGE'].includes(file.type.toUpperCase());
-                    } else {
-                      matchesType = file.type.toUpperCase() === fileTypeFilter.toUpperCase();
-                    }
-                  }
-                  return matchesSearch && matchesType;
-                }).length === 0 && (
-                  <div className="text-center py-8 text-neutral-500 font-sans text-xs">
-                    Nenhum arquivo encontrado correspondente aos filtros.
-                  </div>
-                )}
-              </div>
-
-              {/* Bottom Curve Centered Infinity Accent */}
-              <div className="flex justify-center pt-8 pb-2 border-t border-neutral-900/40 mt-8">
-                <div className="relative flex items-center justify-center">
-                  <div className="absolute inset-0 bg-white/2 rounded-full blur-md animate-pulse"></div>
-                  <div className="w-12 h-12 rounded-full border border-neutral-800 bg-neutral-950 flex items-center justify-center text-neutral-400 shadow-xl shadow-black/90 z-10 hover:border-neutral-700 hover:text-white transition-all duration-300 cursor-pointer">
-                    <Infinity size={20} />
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Branding Section Below */}
-            <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-8 sm:p-12 rounded-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 text-left">
-              <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/20 to-transparent pointer-events-none"></div>
-              <div className="flex flex-col sm:flex-row items-center gap-6 z-10">
-                <div className="flex flex-col items-center sm:items-start">
-                  <span className="font-display font-black text-4xl italic tracking-tighter text-white uppercase select-none">Ø</span>
-                  <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 font-bold leading-none -mt-1 block">SERVICES</span>
-                </div>
-                <div className="hidden sm:block h-10 w-px bg-neutral-800"></div>
-                <p className="text-sm font-sans font-medium text-neutral-400 tracking-wider text-center sm:text-left max-w-sm uppercase leading-relaxed">
-                  SISTEMA INTELIGENTE PARA GESTÃO DE SERVIÇOS TÉCNICOS
-                </p>
-              </div>
-              <div className="text-[9px] font-mono uppercase tracking-widest text-neutral-600 font-bold bg-[#121214] border border-neutral-900/40 px-3.5 py-1.5 rounded-full">
-                ADMIN SECURE PLATFORM
-              </div>
-            </div>
-
-            {/* Upload File Modal */}
-            <AnimatePresence>
-              {showUploadModal && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    className="relative w-full max-w-md bg-[#0a0a0a] border border-neutral-900 rounded-2xl overflow-hidden shadow-2xl p-6 text-left"
-                  >
-                    <div className="flex justify-between items-center pb-4 border-b border-neutral-900">
-                      <h3 className="text-base font-display font-bold uppercase tracking-wider text-white">Transmitir Arquivo</h3>
-                      <button 
-                        onClick={() => {
-                          setShowUploadModal(false);
-                          setFileToUpload(null);
-                          setCustomFileName('');
-                        }}
-                        className="text-neutral-500 hover:text-white transition-colors cursor-pointer"
-                      >
-                        <X size={18} />
-                      </button>
-                    </div>
-
-                    <form onSubmit={async (e) => {
-                      e.preventDefault();
-                      if (!fileToUpload) {
-                        alert('Por favor, selecione um arquivo.');
-                        return;
-                      }
-                      if (!selectedOSIdForUpload) {
-                        alert('Por favor, selecione uma Ordem de Serviço para associar o arquivo.');
-                        return;
-                      }
-                      await handleUploadFileToOS();
-                      setShowUploadModal(false);
-                    }} className="space-y-4 mt-4">
-                      
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Associar Ordem de Serviço</label>
-                        <select
-                          required
-                          value={selectedOSIdForUpload}
-                          onChange={(e) => setSelectedOSIdForUpload(e.target.value)}
-                          className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white focus:outline-none focus:border-neutral-700 font-sans font-medium"
-                        >
-                          <option value="">-- SELECIONAR OS --</option>
-                          {orders.map(o => (
-                            <option key={o.id} value={o.id}>
-                              OS #{o.id} - {o.project} ({o.client})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Arquivo</label>
-                        <div className="relative bg-neutral-900 border border-neutral-800 hover:border-neutral-700 transition-all rounded-xl flex items-center justify-between px-4 py-3 cursor-pointer group">
-                          <input
-                            type="file"
-                            required
-                            onChange={handleSelectFileToUpload}
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                          />
-                          <span className="text-xs text-neutral-400 font-sans truncate max-w-[240px]">
-                            {fileToUpload ? fileToUpload.name : 'Escolher arquivo...'}
-                          </span>
-                          <FileText size={16} className="text-neutral-500 group-hover:text-white transition-colors" />
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Nome Personalizado (Opcional)</label>
-                        <input 
-                          type="text"
-                          value={customFileName}
-                          onChange={(e) => setCustomFileName(e.target.value)}
-                          className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
-                          placeholder="Ex: Manual Inversor 5kW.pdf"
-                        />
-                      </div>
-
-                      <div className="flex gap-3 pt-4 border-t border-neutral-900">
-                        <button 
-                          type="button"
-                          onClick={() => {
-                            setShowUploadModal(false);
-                            setFileToUpload(null);
-                            setCustomFileName('');
-                          }}
-                          className="flex-1 bg-neutral-900 hover:bg-neutral-800 text-white transition-all py-3 rounded-xl text-xs font-mono font-semibold uppercase tracking-wider cursor-pointer text-center"
-                        >
-                          Cancelar
-                        </button>
-                        <button 
-                          type="submit"
-                          disabled={isUploadingFile || !fileToUpload || !selectedOSIdForUpload}
-                          className="flex-1 bg-white text-black hover:bg-neutral-200 disabled:opacity-30 transition-all py-3 rounded-xl text-xs font-mono font-black uppercase tracking-widest cursor-pointer text-center"
-                        >
-                          {isUploadingFile ? 'Transmitindo...' : 'Transmitir'}
-                        </button>
-                      </div>
-                    </form>
-                  </motion.div>
-                </div>
-              )}
-            </AnimatePresence>
-
-          </div>
-        )}
-
-        {/* ====================================================
-            TAB 5: 'estoque' (Inventory & Spare Parts)
-            ==================================================== */}
-         {activeTab === 'estoque' && (
-          <div className="p-8 md:p-12 space-y-8 flex flex-col grow text-left">
-            
-            <div className="flex justify-between items-center border-b border-white/5 pb-4">
-              <div className="space-y-1">
-                <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">ÍNDICE DO ALMOXARIFADO</span>
-                <h2 className="text-lg md:text-xl font-mono font-black text-white uppercase tracking-tight">Peças de Reposição & Inventário</h2>
-              </div>
-              <button 
-                onClick={() => {
-                  setNewInventoryItem({
-                    name: '',
-                    category: 'Telas',
-                    qty: 0,
-                    minQty: 5,
-                    location: 'Gave-01',
-                    price: 'Sob Consulta'
-                  });
-                  setShowNewInventoryModal(true);
-                }}
-                className="bg-white text-black hover:bg-neutral-200 font-mono text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus size={14} /> Adicionar Item
-              </button>
-            </div>
-
-            <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl text-left space-y-4">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-white/5 text-[#777777] font-mono text-[9px] uppercase tracking-wider">
-                      <th className="py-3 font-semibold">Cód. Peça</th>
-                      <th className="py-3 font-semibold">Designação do Componente</th>
-                      <th className="py-3 font-semibold">Categoria</th>
-                      <th className="py-3 font-semibold text-center">Em Estoque</th>
-                      <th className="py-3 font-semibold text-center">Alerta Mín.</th>
-                      <th className="py-3 font-semibold">Localização / Baia</th>
-                      <th className="py-3 font-semibold text-right">Status</th>
-                      <th className="py-3 font-semibold text-right">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5 font-mono text-xs">
-                    {stockItems.map((item) => {
-                      const statusText = item.statusOverride || (item.qty < item.minQty ? 'FALTA' : 'FULL');
-                      const isLow = statusText === 'FALTA';
-                      return (
-                        <tr key={item.id} className="hover:bg-white/2 transition-colors">
-                          <td className="py-4 text-[#777777]">#{item.id}</td>
-                          <td className="py-4 text-white font-sans font-bold">{item.name}</td>
-                          <td className="py-4 text-[#777777]">{item.category}</td>
-                          
-                          {/* In Stock Qty with rapid adjust controls */}
-                          <td className="py-4 text-center text-white font-bold">
-                            <div className="flex items-center justify-center gap-1.5">
-                              <button
-                                onClick={() => handleAdjustQty(item, -1)}
-                                className="p-1 bg-[#161618] border border-neutral-800 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded transition-colors cursor-pointer"
-                                title="Retirar 1 do estoque"
-                              >
-                                <Minus size={10} />
-                              </button>
-                              <span className="min-w-[40px] text-center text-white font-bold">{item.qty} un</span>
-                              <button
-                                onClick={() => handleAdjustQty(item, 1)}
-                                className="p-1 bg-[#161618] border border-neutral-800 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded transition-colors cursor-pointer"
-                                title="Adicionar 1 ao estoque"
-                              >
-                                <Plus size={10} />
-                              </button>
-                            </div>
-                          </td>
-
-                          <td className="py-4 text-center text-[#777777]">{item.minQty} un</td>
-                          <td className="py-4 text-[#777777]">{item.location}</td>
-                          <td className="py-4 text-right">
-                            <button
-                              onClick={() => handleToggleStatusOverride(item)}
-                              title="Clique para alternar status (FULL / FALTA)"
-                              className={`text-[8px] font-bold px-2 py-0.5 rounded border font-mono select-none transition-all duration-200 cursor-pointer hover:scale-[1.05] active:scale-[0.95] ${
-                                isLow 
-                                  ? 'bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20' 
-                                  : 'bg-green-500/10 text-green-400 border-green-500/20 hover:bg-green-500/20'
-                              }`}
-                            >
-                              {statusText}
-                            </button>
-                          </td>
-
-                          {/* Ações Column */}
-                          <td className="py-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5 font-sans">
-                              <button
-                                onClick={() => {
-                                  setEditingInventoryItem(item);
-                                  setShowEditInventoryModal(true);
-                                }}
-                                className="p-1.5 bg-[#161618] border border-neutral-850 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-lg transition-colors cursor-pointer"
-                                title="Editar item"
-                              >
-                                <Edit size={11} />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteInventoryItem(item.id, item.name)}
-                                className="p-1.5 bg-rose-950/20 border border-rose-900/30 hover:bg-rose-500 hover:text-white rounded-lg transition-colors cursor-pointer"
-                                title="Excluir item"
-                              >
-                                <Trash2 size={11} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-          </div>
-        )}
-
-        {/* ====================================================
-            TAB 6: 'financeiro' (Financial summary)
-            ==================================================== */}
-        {activeTab === 'financeiro' && (
-          <div className="p-8 md:p-12 space-y-8 flex flex-col grow text-left">
-            
-            <div className="border-b border-white/5 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div>
-                <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">COMPLIANCE REVIEW</span>
-                <h2 className="text-lg md:text-xl font-mono font-black text-white uppercase tracking-tight">Financial Audit & Accounting</h2>
-              </div>
-            </div>
-
-            {/* Sub-tab Navigation */}
-            <div className="flex gap-6 border-b border-white/5 pb-2">
-              <button
-                type="button"
-                onClick={() => setFinanceSubTab('geral')}
-                className={`pb-2 px-1 text-xs font-mono uppercase tracking-wider font-bold border-b-2 transition-all cursor-pointer ${
-                  financeSubTab === 'geral'
-                    ? 'border-purple-500 text-white'
-                    : 'border-transparent text-neutral-500 hover:text-neutral-300'
-                }`}
-              >
-                Auditoria Geral
-              </button>
-              <button
-                type="button"
-                onClick={() => setFinanceSubTab('local')}
-                className={`pb-2 px-1 text-xs font-mono uppercase tracking-wider font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
-                  financeSubTab === 'local'
-                    ? 'border-purple-500 text-white'
-                    : 'border-transparent text-neutral-500 hover:text-neutral-300'
-                }`}
-              >
-                Pagamentos Locais
-                {orders.filter(o => o.paymentMethod === 'local' && o.localPaymentStatus !== 'completed').length > 0 && (
-                  <span className="bg-amber-500 text-black text-[9px] font-sans font-black px-1.5 py-0.5 rounded-full">
-                    {orders.filter(o => o.paymentMethod === 'local' && o.localPaymentStatus !== 'completed').length}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {financeSubTab === 'geral' ? (() => {
-              const totalApprovedBudgets = orders.reduce((acc, o) => acc + (Number(o.budgetValue) || 0), 0);
-              const dynamicRevenue = totalApprovedBudgets;
-              const precisionServices = Math.round(dynamicRevenue * 0.79);
-              const partsDistribution = Math.round(dynamicRevenue * 0.17);
-              const ancillaryLogistics = dynamicRevenue - precisionServices - partsDistribution;
-
-              const dynamicExpenditure = Math.round(dynamicRevenue * 0.346);
-              const componentAcquisition = Math.round(dynamicExpenditure * 0.573);
-              const nodeInfrastructure = Math.round(dynamicExpenditure * 0.203);
-              const specialistPayroll = dynamicExpenditure - componentAcquisition - nodeInfrastructure;
-
-              return (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  
-                  {/* Receipts Card */}
-                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-col justify-between space-y-6">
-                    <div className="space-y-1">
-                      <h3 className="text-xs font-mono font-bold uppercase text-white">REVENUE INVOICES</h3>
-                      <div className="h-px bg-white/10 w-full mt-2"></div>
-                    </div>
-                    <div className="space-y-3 font-mono text-xs">
-                      <div className="flex justify-between items-center text-[#777777]">
-                        <span>Precision Services</span>
-                        <span className="text-white">R$ {precisionServices.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                      <div className="flex justify-between items-center text-[#777777]">
-                        <span>Parts Distribution</span>
-                        <span className="text-white">R$ {partsDistribution.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                      <div className="flex justify-between items-center text-[#777777]">
-                        <span>Ancillary Logistics</span>
-                        <span className="text-white">R$ {ancillaryLogistics.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-baseline pt-4 border-t border-white/5 font-mono">
-                      <span className="text-[10px] text-[#777777] uppercase">TOTAL ACCOUNT</span>
-                      <span className="text-xl font-black text-white">R$ {dynamicRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                    </div>
-                  </div>
-
-                  {/* Expenditure Card */}
-                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-col justify-between space-y-6">
-                    <div className="space-y-1">
-                      <h3 className="text-xs font-mono font-bold uppercase text-white">OPERATING COSTS</h3>
-                      <div className="h-px bg-white/10 w-full mt-2"></div>
-                    </div>
-                    <div className="space-y-3 font-mono text-xs">
-                      <div className="flex justify-between items-center text-[#777777]">
-                        <span>Component Acquisition</span>
-                        <span className="text-white">R$ {componentAcquisition.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                      <div className="flex justify-between items-center text-[#777777]">
-                        <span>Node Infrastructure</span>
-                        <span className="text-white">R$ {nodeInfrastructure.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                      <div className="flex justify-between items-center text-[#777777]">
-                        <span>Specialist Payroll</span>
-                        <span className="text-white">R$ {specialistPayroll.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-baseline pt-4 border-t border-white/5 font-mono">
-                      <span className="text-[10px] text-[#777777] uppercase">TOTAL EXPENDITURE</span>
-                      <span className="text-xl font-black text-white">R$ {dynamicExpenditure.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                    </div>
-                  </div>
-
-                </div>
-              );
-            })() : (
-              <LocalPaymentsDashboard orders={orders} />
             )}
 
-          </div>
-        )}
-
-        {/* ====================================================
-            TAB 7: 'configuracoes' (System Profile Options - Image 9)
+            {/* ====================================================
+            TAB 2: 'projects' (Active Dimensions - Image 8)
             ==================================================== */}
-        {activeTab === 'configuracoes' && (
-          <div className="p-8 md:p-12 space-y-8 flex flex-col grow">
-            
-            {/* Title */}
-            <div className="text-left space-y-1 border-b border-white/5 pb-4">
-              <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">ARQUITETURA DE IDENTIDADE</span>
-              <h2 className="text-lg md:text-xl font-mono font-black tracking-tight text-white uppercase">
-                PERFIL DO SISTEMA
-              </h2>
-              <p className="text-xs text-[#777777] font-sans">
-                Gerencie os detalhes técnicos da conta, protocolos de segurança e preferências gerais para o seu ambiente operacional.
-              </p>
-            </div>
+            {activeTab === 'projects' && (
+              <div className="p-8 md:p-12 space-y-8 flex flex-col grow">
 
-            {/* Profile Overview (OP-774A) */}
-            <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-col md:flex-row justify-between gap-6 text-left">
-              <div className="flex items-start gap-4">
-                <img 
-                  src={user?.avatar || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E"} 
-                  alt={user?.name || "OP-774A"} 
-                  className="w-14 h-14 rounded-xl border border-white/10 object-cover"
-                />
-                <div className="space-y-1 font-mono">
-                  <h3 className="text-white font-black uppercase text-sm">{user?.name || 'OP-774A'} [Verificado]</h3>
-                  <p className="text-xs text-[#777777]">Liberação de Função: ACESSO DE SEGURANÇA NÍVEL 4</p>
-                  <p className="text-[10px] text-[#777777]/80">Arquitetura do Nó Primário: GX-N-EAST-01</p>
-                </div>
-              </div>
+                {/* Upper Metric Counters */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
 
-              <div className="grid grid-cols-2 gap-4 font-mono text-xs border-t md:border-t-0 md:border-l border-white/5 pt-4 md:pt-0 md:pl-6">
-                <div>
-                  <span className="text-[#777777] block uppercase text-[9px]">STATUS DO SLA</span>
-                  <span className="text-white font-bold block mt-0.5">NOMINAL (99.99%)</span>
-                </div>
-                <div>
-                  <span className="text-[#777777] block uppercase text-[9px]">ÚLTIMO DISPACHO</span>
-                  <span className="text-white font-bold block mt-0.5">HÁ 38 MINUTOS</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Premium Interactive Bento Dashboard Showcase */}
-            <div className="w-full">
-              <div className="text-left mb-4 space-y-1">
-                <span className="text-[9px] font-mono uppercase tracking-widest text-neutral-500 block">PRÉ-VISUALIZAÇÃO EXCLUSIVA DA INTERFACE</span>
-                <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider">
-                  Painel Bento Interativo
-                </h3>
-                <p className="text-[10px] text-neutral-500 font-sans">
-                  Interaja com o novo componente premium de grade projetado para rastreamento técnico avançado e sincronização da equipe.
-                </p>
-              </div>
-              <BentoCard />
-            </div>
-
-            {/* Config Panels Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
-              
-              {/* Security & Token */}
-              <div className="space-y-6">
-                
-                {/* Security Box */}
-                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4">
-                  <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider border-b border-white/5 pb-2">
-                    Protocolos de Segurança
-                  </h3>
-
-                  <div className="space-y-4 font-mono text-xs">
-                    
-                    {/* Toggle MFA */}
-                    <div className="flex justify-between items-center">
-                      <div className="text-left">
-                        <span className="text-white font-bold block">Autenticação de Dois Fatores</span>
-                        <span className="text-[9px] text-[#777777] block mt-0.5">Exige token de segurança ao fazer login.</span>
-                      </div>
-                      <button 
-                        onClick={() => {
-                          setTwoFactorAuth(!twoFactorAuth);
-                          triggerToast(`Protocolo MFA ${!twoFactorAuth ? 'Ativado' : 'Suspenso'}`);
-                        }}
-                        className={`text-[9px] uppercase px-3 py-1.5 rounded-lg border font-bold ${
-                          twoFactorAuth ? 'bg-white text-black border-white' : 'border-white/10 text-[#777777] hover:text-white'
-                        }`}
-                      >
-                        {twoFactorAuth ? 'Ativado' : 'Desativado'}
-                      </button>
+                  {/* Box 1 */}
+                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center">
+                    <div className="text-left space-y-1">
+                      <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">Total de Nós Ativos</span>
+                      <span className="text-3xl font-mono font-black text-white block">{totalOSCount}</span>
                     </div>
-
-                    {/* Manage Keys */}
-                    <div className="flex justify-between items-center border-t border-white/5 pt-3">
-                      <div className="text-left">
-                        <span className="text-white font-bold block">Chaves PGP/RSA</span>
-                        <span className="text-[9px] text-[#777777] block mt-0.5">Gerencie os registros de chaves públicas do nó.</span>
-                      </div>
-                      <button 
-                        onClick={() => triggerToast('Rotacionando chaves PGP/RSA. Sincronizando cluster.')}
-                        className="text-[9px] uppercase px-3 py-1.5 rounded-lg border border-white/10 text-[#777777] hover:text-white hover:bg-white/5"
-                      >
-                        Gerenciar Chaves
-                      </button>
+                    <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-[#777777]">
+                      <Zap size={16} />
                     </div>
+                  </div>
 
-                    {/* Active Session revoke */}
-                    <div className="flex justify-between items-center border-t border-white/5 pt-3">
-                      <div className="text-left">
-                        <span className="text-white font-bold block">Sessões Ativas</span>
-                        <span className="text-[9px] text-[#777777] block mt-0.5">Gerencie as sessões ativas do navegador.</span>
-                      </div>
-                      <button 
-                        onClick={() => triggerToast('Todas as outras sessões foram revogadas.')}
-                        className="text-[9px] uppercase px-3 py-1.5 rounded-lg border border-red-500/20 text-red-400 hover:bg-red-500/10 font-bold"
-                      >
-                        Revogar Todas
-                      </button>
+                  {/* Box 2 */}
+                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center">
+                    <div className="text-left space-y-1">
+                      <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">Em Processo Operacional</span>
+                      <span className="text-3xl font-mono font-black text-white block">{inMaintenanceCount}</span>
                     </div>
+                    <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-[#777777]">
+                      <Wrench size={16} />
+                    </div>
+                  </div>
 
+                  {/* Box 3 */}
+                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center">
+                    <div className="text-left space-y-1">
+                      <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">Verificação Concluída</span>
+                      <span className="text-3xl font-mono font-black text-white block">{readyCount}</span>
+                    </div>
+                    <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-[#777777]">
+                      <CheckCircle2 size={16} />
+                    </div>
+                  </div>
+
+                </div>
+
+                {/* Title Block */}
+                <div className="text-left space-y-1.5 border-b border-white/5 pb-4">
+                  <h2 className="text-lg md:text-xl font-mono font-black tracking-tight text-white uppercase">
+                    DIMENSÕES ATIVAS
+                  </h2>
+                  <p className="text-xs text-[#777777] font-sans max-w-2xl leading-relaxed">
+                    Experimente uma nova dimensão de gerenciamento de projetos. Monitore iniciativas tecnológicas de ponta e mergulhe em mundos além da imaginação.
+                  </p>
+                </div>
+
+                {/* Content Layout */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+
+                  {/* Left Side: Projects Grid (8 Columns) */}
+                  <div className="lg:col-span-8 space-y-4">
+                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl text-left">
+                      <h3 className="text-xs font-mono font-black uppercase tracking-wider text-white mb-4">
+                        Índices de Dimensão
+                      </h3>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="border-b border-white/5 text-[#777777] font-mono text-[9px] uppercase tracking-wider">
+                              <th className="py-3 font-semibold">Cód. Projeto</th>
+                              <th className="py-3 font-semibold">Cliente Parceiro</th>
+                              <th className="py-3 font-semibold">Perfil da Iniciativa</th>
+                              <th className="py-3 font-semibold">Estado do Sistema</th>
+                              <th className="py-3 font-semibold text-center">Código do Processo</th>
+                              <th className="py-3 font-semibold text-right">Ação</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/5 font-mono text-xs">
+                            {orders.map((os) => (
+                              <tr key={os.id} className="hover:bg-white/2 transition-colors">
+                                <td className="py-3 text-white font-bold font-mono">#{os.id}</td>
+                                <td className="py-3 text-white font-sans">{os.client}</td>
+                                <td className="py-3 text-[#777777] truncate max-w-[180px]">{os.project}</td>
+                                <td className="py-3">
+                                  <span className={`text-[8px] font-bold px-2 py-0.5 rounded border uppercase font-mono ${os.status === 'execucao'
+                                      ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                                      : os.status === 'analise'
+                                        ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                                        : os.status === 'concluido'
+                                          ? 'bg-green-500/10 text-green-400 border-green-500/20'
+                                          : 'bg-red-500/10 text-red-400 border-red-500/20'
+                                    }`}>
+                                    {os.status === 'execucao' ? 'Em Reparo' :
+                                      os.status === 'analise' ? 'Aguardando Peças' :
+                                        os.status === 'concluido' ? 'Pronto' : 'Bloqueado'}
+                                  </span>
+                                </td>
+                                <td className="py-3 text-center text-white font-bold">{os.startDate}</td>
+                                <td className="py-3 text-right">
+                                  <button
+                                    onClick={() => handleToggleFeatured(os.id)}
+                                    className={`p-1.5 rounded-lg transition-all cursor-pointer mr-1 ${os.featured
+                                        ? 'text-amber-400 bg-amber-500/10'
+                                        : 'text-neutral-500 hover:text-amber-400 hover:bg-amber-500/10'
+                                      }`}
+                                    title={os.featured ? "Remover dos Destaques" : "Destacar na Home"}
+                                  >
+                                    <Star size={13} fill={os.featured ? "currentColor" : "none"} />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteOrder(os.id)}
+                                    className="p-1.5 text-neutral-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all cursor-pointer"
+                                    title="Excluir Projeto"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Side: Milestones (4 Columns) */}
+                  <div className="lg:col-span-4 space-y-4 text-left">
+                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4">
+                      <h3 className="text-xs font-mono font-black uppercase tracking-wider text-white">
+                        MARCOS TÉCNICOS
+                      </h3>
+
+                      <div className="space-y-4 relative pl-4 border-l border-white/5 font-mono text-xs">
+
+                        {/* Node 1 */}
+                        <div className="space-y-1 relative">
+                          <div className="w-2.5 h-2.5 bg-white rounded-full absolute -left-[21px] top-1"></div>
+                          <span className="text-[9px] text-[#777777] uppercase block">Hoje, 14:00 UTC</span>
+                          <h4 className="text-white font-bold leading-snug">Revisão de Calibração Apple (Unidade Alpha-7)</h4>
+                          <p className="text-[10px] text-[#777777] leading-relaxed">Verificação de escalas de frequência TrueTone de alta fidelidade no laboratório.</p>
+                        </div>
+
+                        {/* Node 2 */}
+                        <div className="space-y-1 relative">
+                          <div className="w-2.5 h-2.5 bg-[#777777] rounded-full absolute -left-[21px] top-1"></div>
+                          <span className="text-[9px] text-[#777777] uppercase block">Amanhã, 09:00 UTC</span>
+                          <h4 className="text-white font-bold leading-snug">Atualização de Progresso do Cliente (Sessão Virtual)</h4>
+                          <p className="text-[10px] text-[#777777] leading-relaxed">Logs de geração de sequência automática enviados aos contatos verificados.</p>
+                        </div>
+
+                        {/* Node 3 */}
+                        <div className="space-y-1 relative">
+                          <div className="w-2.5 h-2.5 bg-[#777777] rounded-full absolute -left-[21px] top-1"></div>
+                          <span className="text-[9px] text-[#777777] uppercase block">Sex, 17:00 UTC</span>
+                          <h4 className="text-white font-bold leading-snug">Sincronização do Banco de Dados do Laboratório</h4>
+                          <p className="text-[10px] text-[#777777] leading-relaxed">Indisponibilidade esperada no nó de cluster na nuvem (Estimado: 2 min).</p>
+                        </div>
+
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+
+              </div>
+            )}
+
+            {/* ====================================================
+            TAB 3: 'messaging' (Encrypted Secure Comms - Image 6)
+            ==================================================== */}
+            {activeTab === 'messaging' && (
+              <div className="p-8 md:p-12 flex flex-col grow select-none h-[90vh]">
+
+                {/* Header */}
+                <div className="flex justify-between items-center pb-4 border-b border-white/5 mb-6 text-left shrink-0">
+                  <div className="space-y-1">
+                    <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">ENCRYPTED TERMINAL</span>
+                    <h2 className="text-lg font-mono font-black text-white uppercase tracking-tight">SECURE COMMS PROTOCOL</h2>
+                  </div>
+                  <div className="bg-[#111111] border border-white/5 px-3 py-1.5 rounded-lg flex items-center gap-2 font-mono text-[10px] text-[#777777]">
+                    <Shield size={12} className="text-[#777777]" />
+                    CONNECTION: SECURED
                   </div>
                 </div>
 
-                {/* API Token Box */}
-                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4 font-mono text-xs">
-                  <h3 className="text-xs font-black uppercase text-white tracking-wider border-b border-white/5 pb-2">
-                    Integrações & Tokens de API
-                  </h3>
+                {/* Chat Workspace */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch grow min-h-0">
 
-                  <div className="space-y-4">
-                    <div className="text-left">
-                      <span className="text-[#777777] text-[10px] block uppercase">Token de Produção Ativo</span>
-                      <div className="flex gap-2 items-center mt-1.5">
+                  {/* Peer node lists (4 Columns) */}
+                  <div className="lg:col-span-4 bg-[#111111] border border-white/5 rounded-2xl flex flex-col min-h-0">
+                    <div className="p-4 border-b border-white/5">
+                      <div className="relative">
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777777]" size={12} />
                         <input
-                          type={showApiToken ? "text" : "password"}
-                          value="gx_live_tok_99182x7a99a"
-                          readOnly
-                          className="flex-grow bg-[#050505] border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-[11px]"
+                          type="text"
+                          placeholder="Search active peers..."
+                          className="w-full bg-[#050505] text-[11px] text-white border border-white/5 rounded-lg pl-9 pr-3 py-1.5 focus:border-white/20 focus:outline-none font-mono"
                         />
-                        <button 
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText('gx_live_tok_99182x7a99a');
-                            triggerToast('Token de API de Produção copiado para a área de transferência.');
-                          }}
-                          className="bg-white text-black text-[10px] px-3 py-2 rounded-lg font-bold uppercase"
-                        >
-                          Copiar
-                        </button>
-                        <button 
-                          type="button"
-                          onClick={() => setShowApiToken(!showApiToken)}
-                          className="border border-white/10 hover:bg-white/5 text-white text-[10px] px-2.5 py-2 rounded-lg"
-                        >
-                          {showApiToken ? 'Ocultar' : 'Exibir'}
-                        </button>
                       </div>
                     </div>
-                  </div>
-                </div>
 
-              </div>
-
-              {/* Preferences & Telemetry */}
-              <div className="space-y-6">
-                
-                {/* Settings Card */}
-                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-5">
-                  <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider border-b border-white/5 pb-2">
-                    Preferências do Sistema
-                  </h3>
-
-                  {/* Scaling */}
-                  <div className="space-y-2">
-                    <span className="text-white font-mono font-bold text-xs block">Dimensionamento da Interface</span>
-                    <div className="grid grid-cols-3 gap-2.5 font-mono text-[10px]">
-                      {['compacto', 'padrão', 'avançado'].map((scale) => (
+                    <div className="overflow-y-auto grow p-2 space-y-1 text-left">
+                      {threads.map(t => (
                         <button
-                          key={scale}
-                          type="button"
-                          onClick={() => {
-                            const scaleKey = scale === 'compacto' ? 'compact' : scale === 'padrão' ? 'standard' : 'enhanced';
-                            setInterfaceScaling(scaleKey as any);
-                            triggerToast(`Dimensionamento da interface ajustado para ${scale.toUpperCase()}`);
-                          }}
-                          className={`py-2 rounded-lg uppercase border text-center font-bold cursor-pointer ${
-                            (interfaceScaling === 'compact' && scale === 'compacto') ||
-                            (interfaceScaling === 'standard' && scale === 'padrão') ||
-                            (interfaceScaling === 'enhanced' && scale === 'avançado')
-                              ? 'bg-white text-black border-white' 
-                              : 'border-white/10 text-[#777777] hover:text-white hover:bg-white/5'
-                          }`}
+                          key={t.id}
+                          onClick={() => setActiveThreadId(t.id)}
+                          className={`w-full p-3.5 rounded-xl flex items-center gap-3 transition-colors text-left cursor-pointer ${t.id === activeThreadId ? 'bg-white/5 border border-white/10' : 'border border-transparent hover:bg-white/2'
+                            }`}
                         >
-                          {scale}
+                          <div className="relative shrink-0">
+                            <img src={t.avatar} alt={t.name} className="w-10 h-10 rounded-lg object-cover border border-white/10" />
+                            <div className={`w-2.5 h-2.5 rounded-full border-2 border-[#111111] absolute -bottom-1 -right-1 ${t.status === 'active' ? 'bg-green-500 animate-pulse' : 'bg-red-500/80'
+                              }`}></div>
+                          </div>
+
+                          <div className="flex-grow min-w-0 font-mono">
+                            <div className="flex justify-between items-baseline">
+                              <h4 className="text-xs font-bold text-white truncate">{t.name}</h4>
+                            </div>
+                            <p className="text-[10px] text-[#777777] truncate mt-0.5">{t.role}</p>
+                            <p className="text-[9px] text-[#777777]/60 truncate mt-1 italic">{t.subtext}</p>
+                          </div>
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  {/* Logging options */}
-                  <div className="space-y-2 border-t border-white/5 pt-4">
-                    <span className="text-white font-mono font-bold text-xs block">Roteamento de Alertas Técnicos</span>
-                    <div className="space-y-2.5 font-mono text-xs">
-                      
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input 
-                          type="checkbox" 
-                          checked={routingAlerts.critical}
-                          onChange={(e) => setRoutingAlerts({ ...routingAlerts, critical: e.target.checked })}
-                          className="rounded border-white/10 bg-[#050505] text-white focus:ring-0" 
-                        />
-                        <span className={routingAlerts.critical ? 'text-white' : 'text-[#777777]'}>Apenas Alertas Críticos do Sistema</span>
-                      </label>
+                  {/* Chat pane (8 Columns) */}
+                  <div className="lg:col-span-8 bg-[#111111] border border-white/5 rounded-2xl flex flex-col min-h-0">
 
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input 
-                          type="checkbox" 
-                          checked={routingAlerts.status}
-                          onChange={(e) => setRoutingAlerts({ ...routingAlerts, status: e.target.checked })}
-                          className="rounded border-white/10 bg-[#050505] text-white focus:ring-0" 
-                        />
-                        <span className={routingAlerts.status ? 'text-white' : 'text-[#777777]'}>Status de Implantação de Projetos</span>
-                      </label>
-
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input 
-                          type="checkbox" 
-                          checked={routingAlerts.audit}
-                          onChange={(e) => setRoutingAlerts({ ...routingAlerts, audit: e.target.checked })}
-                          className="rounded border-white/10 bg-[#050505] text-white focus:ring-0" 
-                        />
-                        <span className={routingAlerts.audit ? 'text-white' : 'text-[#777777]'}>Logs de Auditoria de Rotina</span>
-                      </label>
-
+                    {/* Active contact bar */}
+                    <div className="p-4 border-b border-white/5 flex justify-between items-center shrink-0">
+                      <div className="flex items-center gap-3 text-left">
+                        <img src={activeThread.avatar} alt={activeThread.name} className="w-9 h-9 rounded-lg object-cover border border-white/10" />
+                        <div>
+                          <h4 className="text-xs font-mono font-bold text-white uppercase">{activeThread.name}</h4>
+                          <p className="text-[9px] font-mono uppercase text-green-400/80 tracking-widest flex items-center gap-1 mt-0.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> Verified Node Access
+                          </p>
+                        </div>
+                      </div>
+                      <div className="font-mono text-[9px] text-[#777777]">S_KEY: {activeThread.id.toUpperCase()}_NODE_KEY_OK</div>
                     </div>
-                  </div>
 
-                  {/* Telemetry */}
-                  <div className="space-y-2 border-t border-white/5 pt-4 font-mono text-xs text-left">
-                    <span className="text-white font-bold block">Parâmetros de Telemetria</span>
-                    <p className="text-[10px] text-[#777777] leading-relaxed">
-                      Compartilhe logs de erro operacionais anônimos para otimizar as taxas de desempenho do compilador em nosso cluster principal.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTelemetryOptIn(!telemetryOptIn);
-                        triggerToast(`Logs de telemetria anônimos ${!telemetryOptIn ? 'ativados' : 'desativados'}`);
-                      }}
-                      className={`px-4 py-2 mt-2 rounded-lg border font-bold uppercase text-[10px] ${
-                        telemetryOptIn ? 'border-red-500/20 text-red-400 hover:bg-red-500/5' : 'bg-white text-black border-white'
-                      }`}
-                    >
-                      {telemetryOptIn ? 'Desativar Telemetria' : 'Ativar Telemetria'}
-                    </button>
-                  </div>
+                    {/* Messages Log */}
+                    <div className="grow overflow-y-auto p-6 space-y-6">
+                      {activeThread.messages.map((m, idx) => (
+                        <div key={m.id || idx} className={`flex ${m.sender === 'operator' ? 'justify-end' : 'justify-start'}`}>
+                          <div className={`max-w-md p-4 rounded-2xl text-left space-y-2.5 ${m.sender === 'operator'
+                              ? 'bg-white text-black rounded-tr-none'
+                              : 'bg-[#0c0c0c] text-white border border-white/5 rounded-tl-none'
+                            }`}>
+                            <p className="text-xs font-sans leading-relaxed">{m.text}</p>
 
-                </div>
-              </div>
+                            {/* File Attachment Card */}
+                            {m.attachment && (
+                              <div className={`p-3 rounded-xl flex items-center justify-between gap-4 font-mono text-xs ${m.sender === 'operator' ? 'bg-black/5 border border-black/10' : 'bg-[#111111] border border-white/5'
+                                }`}>
+                                <div className="flex items-center gap-2.5">
+                                  <div className="bg-white/5 p-1.5 rounded border border-white/5">
+                                    <FileText size={14} className={m.sender === 'operator' ? 'text-black' : 'text-white'} />
+                                  </div>
+                                  <div className="text-left font-mono">
+                                    <span className={`text-[10px] font-bold block truncate max-w-[150px] ${m.sender === 'operator' ? 'text-black' : 'text-white'}`}>{m.attachment.name}</span>
+                                    <span className="text-[8px] text-[#777777] block">{m.attachment.size} • V{m.attachment.version}</span>
+                                  </div>
+                                </div>
+                                <button
+                                  onClick={() => triggerToast(`Attachment download initialized: ${m.attachment?.name}`)}
+                                  className={`p-1.5 rounded-lg transition-all ${m.sender === 'operator' ? 'text-black hover:bg-black/10' : 'text-[#777777] hover:text-white hover:bg-white/5'
+                                    }`}
+                                >
+                                  <Download size={13} />
+                                </button>
+                              </div>
+                            )}
 
-            </div>
-
-          </div>
-        )}
-
-        {/* ====================================================
-            TAB 10: 'clients' (Clientes)
-            ==================================================== */}
-        {activeTab === 'clients' && (
-          <div className="p-6 md:p-8 space-y-6 flex flex-col grow text-left">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-900/40">
-              <div className="space-y-0.5">
-                <h1 className="text-xl font-bold text-white tracking-tight font-sans">Clientes</h1>
-                <p className="text-xs text-neutral-500 font-sans font-medium">Controle de parceiros e carteira de clientes</p>
-              </div>
-
-              <div className="flex items-center gap-3 self-end sm:self-auto">
-                <div className="relative w-64">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" size={13} />
-                  <input 
-                    type="text" 
-                    value={clientSearchTerm}
-                    onChange={(e) => setClientSearchTerm(e.target.value)}
-                    placeholder="Buscar clientes..."
-                    className="w-full bg-[#0b0b0d] text-xs text-white border border-neutral-800/40 rounded-xl pl-9 pr-3 py-2 focus:border-neutral-700 focus:outline-none"
-                  />
-                </div>
-                <button
-                  onClick={() => setShowAddClientForm(!showAddClientForm)}
-                  className="bg-white hover:bg-neutral-200 text-black px-4 py-2 rounded-xl font-sans text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
-                >
-                  <Plus size={13} /> Novo Cliente
-                </button>
-              </div>
-            </div>
-
-            {/* Add Client Form */}
-            <AnimatePresence>
-              {showAddClientForm && (
-                <motion.div 
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="bg-[#0b0b0d]/95 border border-neutral-900/60 p-6 rounded-2xl animate-fade-in"
-                >
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">Adicionar Novo Perfil de Cliente</h3>
-                  <form onSubmit={handleAddClient} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">Nome Completo / Razão Social</label>
-                      <input 
-                        type="text" required
-                        value={newClientInput.name}
-                        onChange={(e) => setNewClientInput({ ...newClientInput, name: e.target.value })}
-                        placeholder="Ex: Lucas Andrade"
-                        className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
-                      />
+                            <span className={`text-[8px] font-mono uppercase block mt-1.5 text-right ${m.sender === 'operator' ? 'text-black/50' : 'text-[#777777]'}`}>
+                              {m.time}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <div>
-                      <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">Nome Fantasia</label>
-                      <input 
+
+                    {/* Secure sequence transmitter */}
+                    <form onSubmit={handleSendMessage} className="p-4 border-t border-white/5 flex gap-3 shrink-0">
+                      <input
                         type="text"
-                        value={newClientInput.companyName}
-                        onChange={(e) => setNewClientInput({ ...newClientInput, companyName: e.target.value })}
-                        placeholder="Ex: Andrade Corp"
-                        className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
+                        value={chatInputText}
+                        onChange={(e) => setChatInputText(e.target.value)}
+                        placeholder="Transmit sequence (Ctrl+Enter to send)..."
+                        className="flex-grow bg-[#050505] text-xs text-white border border-white/5 rounded-xl px-4 py-3 focus:outline-none focus:border-white/20 font-mono"
                       />
-                    </div>
-                    <div>
-                      <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">CNPJ / CPF</label>
-                      <input 
-                        type="text"
-                        value={newClientInput.cnpj}
-                        onChange={(e) => setNewClientInput({ ...newClientInput, cnpj: e.target.value })}
-                        placeholder="Ex: 33.000.167/0001-01"
-                        className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">Email</label>
-                      <input 
-                        type="email" required
-                        value={newClientInput.email}
-                        onChange={(e) => setNewClientInput({ ...newClientInput, email: e.target.value })}
-                        placeholder="Ex: lucas@andrade.com"
-                        className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">Telefone</label>
-                      <input 
-                        type="text"
-                        value={newClientInput.phone}
-                        onChange={(e) => setNewClientInput({ ...newClientInput, phone: e.target.value })}
-                        placeholder="Ex: (11) 99999-9999"
-                        className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">Status Inicial</label>
-                      <select 
-                        value={newClientInput.status}
-                        onChange={(e) => setNewClientInput({ ...newClientInput, status: e.target.value as any })}
-                        className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
-                      >
-                        <option value="active">Ativo</option>
-                        <option value="inactive">Inativo</option>
-                      </select>
-                    </div>
-                    <div className="md:col-span-3 flex justify-end gap-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowAddClientForm(false)}
-                        className="border border-neutral-800/80 hover:bg-neutral-800/40 text-neutral-400 hover:text-white px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-                      >
-                        Cancelar
-                      </button>
                       <button
                         type="submit"
-                        className="bg-white hover:bg-neutral-200 text-black font-semibold px-5 py-2 rounded-xl text-xs cursor-pointer shadow"
+                        className="bg-white hover:bg-neutral-200 text-black px-5 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer"
                       >
-                        Salvar Cliente
+                        Send <Send size={12} />
                       </button>
-                    </div>
-                  </form>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Clients Grid */}
-            <div className="bg-[#0b0b0d]/95 border border-neutral-900/60 rounded-2xl p-6">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-neutral-900/40 text-neutral-500 font-sans text-xs pb-3">
-                      <th className="pb-3 pt-1">Cliente</th>
-                      <th className="pb-3 pt-1">Razão Social</th>
-                      <th className="pb-3 pt-1">Documento</th>
-                      <th className="pb-3 pt-1">Contato</th>
-                      <th className="pb-3 pt-1 text-center">Ordens Ativas</th>
-                      <th className="pb-3 pt-1 text-right">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-900/20 font-sans text-xs">
-                    {clientsList.filter(c => {
-                      const matchesSearch = c.name.toLowerCase().includes(clientSearchTerm.toLowerCase()) || 
-                                            c.email.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
-                                            c.cnpj.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
-                                            c.id.toLowerCase().includes(clientSearchTerm.toLowerCase());
-                      return matchesSearch;
-                    }).map((c) => (
-                      <tr key={c.id} className="hover:bg-neutral-800/10 transition-colors">
-                        <td className="py-4">
-                          <span className="text-white font-semibold block">{c.name}</span>
-                          <span className="text-[10px] text-neutral-500 block">ID: #{c.id.slice(0, 8)}</span>
-                        </td>
-                        <td className="py-4 text-neutral-300">{c.companyName || 'Pessoa Física'}</td>
-                        <td className="py-4 text-neutral-400 font-mono text-[11px]">{c.cnpj || '---'}</td>
-                        <td className="py-4">
-                          <span className="text-white block">{c.email}</span>
-                          <span className="text-[10px] text-neutral-500 block">{c.phone || '---'}</span>
-                        </td>
-                        <td className="py-4 text-center">
-                          <span className="bg-neutral-900 border border-neutral-800/60 text-white font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full">
-                            {orders.filter(o => o.client.toLowerCase() === c.name.toLowerCase()).length} OS
-                          </span>
-                        </td>
-                        <td className="py-4 text-right">
-                          <div className="flex justify-end items-center gap-2">
-                            <button
-                              onClick={() => handleToggleClientStatus(c)}
-                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
-                                c.status === 'active' 
-                                  ? 'bg-emerald-950/20 text-emerald-400 border-emerald-800/30 hover:bg-emerald-900/10' 
-                                  : 'bg-red-950/20 text-red-400 border-red-800/30 hover:bg-red-900/10'
-                              }`}
-                            >
-                              {c.status === 'active' ? 'Ativo' : 'Inativo'}
-                            </button>
-                            <button
-                              onClick={() => handleRemoveClient(c.id, c.name)}
-                              className="p-1.5 text-neutral-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all cursor-pointer"
-                              title="Arquivar Cliente"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================
-            TAB 11: 'orders' (Ordens de Serviço - Admin Dashboard Component)
-            ==================================================== */}
-        {activeTab === 'orders' && (
-          selectedAdminOSId ? (
-            <div className="max-w-4xl mx-auto space-y-6 pt-4 w-full">
-              {(() => {
-                const selectedOS = orders.find(os => os.id === selectedAdminOSId);
-                if (!selectedOS) return null;
-                return (
-                  <PortalOrderDetail 
-                    order={selectedOS as any} 
-                    onBack={() => setSelectedAdminOSId(null)} 
-                  />
-                );
-              })()}
-            </div>
-          ) : (
-            <div className="max-w-4xl mx-auto space-y-6 pt-4 w-full">
-            {/* Tiny structural top label */}
-            <div className="text-[10px] font-mono tracking-widest text-neutral-500 uppercase">
-              06 • ORDENS DE SERVIÇO
-            </div>
-
-            {/* Main Glassmorphic Panel */}
-            <div className="bg-[#0a0a0c] border border-neutral-900/60 rounded-[28px] p-6 md:p-8 shadow-2xl relative overflow-hidden">
-              
-              {/* Header block with Title, Subtitle and New Order Button */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-                <div className="text-left">
-                  <h1 className="text-2xl font-extrabold text-white tracking-tight font-sans">
-                    Ordens de Serviço
-                  </h1>
-                  <p className="text-xs text-neutral-500 font-sans mt-1">
-                    Gerencie todas as ordens cadastradas
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  {/* Search box inside header */}
-                  <div className="relative w-44">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" size={12} />
-                    <input 
-                      type="text" 
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      placeholder="Buscar OS..."
-                      className="w-full bg-[#030303]/40 text-[10px] text-white border border-neutral-900 rounded-xl pl-8 pr-2 py-2.5 focus:border-neutral-700 focus:outline-none"
-                    />
-                  </div>
-
-                  {/* Priority selector */}
-                  <select
-                    value={orderPriorityFilter}
-                    onChange={(e) => setOrderPriorityFilter(e.target.value as any)}
-                    className="bg-[#030303]/40 text-[10px] text-neutral-400 hover:text-white border border-neutral-900 rounded-xl px-2.5 py-2.5 focus:outline-none font-sans font-semibold uppercase cursor-pointer"
-                  >
-                    <option value="all">Todas Prioridades</option>
-                    <option value="high">Alta</option>
-                    <option value="medium">Média</option>
-                    <option value="low">Baixa</option>
-                  </select>
-
-                  {/* White pill button "+ Nova Ordem" */}
-                  <button
-                    onClick={() => {
-                      setNewOS({
-                        client: '',
-                        equipment: '',
-                        service: 'Manutenção Preventiva',
-                        description: '',
-                        price: '',
-                        technician: 'Carlos Eduardo',
-                        status: 'analise'
-                      });
-                      setShowNewOSModal(true);
-                    }}
-                    className="bg-white hover:bg-neutral-200 text-black px-4 py-2.5 rounded-full font-sans text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
-                  >
-                    <Plus size={13} /> Nova Ordem
-                  </button>
-                </div>
-              </div>
-
-              {/* Quick Status Tab Filters matching the image */}
-              <div className="flex gap-2 border-b border-neutral-900/60 pb-5 mb-6 overflow-x-auto scrollbar-none">
-                {[
-                  { id: 'all', label: 'Todas' },
-                  { id: 'analise', label: 'Aguardando' },
-                  { id: 'aguardando_pagamento', label: 'Pagamento' },
-                  { id: 'execucao', label: 'Em andamento' },
-                  { id: 'concluido', label: 'Concluídas' },
-                  { id: 'impedido', label: 'Canceladas' },
-                ].map((tab) => {
-                  const isActive = orderFilter === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => {
-                        setOrderFilter(tab.id as any);
-                        setVisibleOrdersCount(6);
-                      }}
-                      className={`px-4 py-2 rounded-full text-xs transition-all duration-200 cursor-pointer whitespace-nowrap ${
-                        isActive 
-                          ? 'bg-neutral-800 text-white font-semibold shadow-sm' 
-                          : 'text-neutral-500 hover:text-neutral-300'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Cards List */}
-              <div className="space-y-3 text-left">
-                {orders.filter(os => {
-                  const matchesFilter = orderFilter === 'all' || os.status === orderFilter;
-                  const matchesPriority = orderPriorityFilter === 'all' || (os.priority && os.priority.toLowerCase() === orderPriorityFilter);
-                  const matchesSearch = os.id.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                                        os.project.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                                        os.client.toLowerCase().includes(searchTerm.toLowerCase());
-                  return matchesFilter && matchesPriority && matchesSearch;
-                }).length === 0 ? (
-                  <div className="text-center py-16 border border-dashed border-neutral-900 rounded-2xl">
-                    <Wrench size={28} className="mx-auto text-neutral-700 mb-3" />
-                    <p className="text-xs font-mono text-neutral-500 uppercase tracking-wider">
-                      Nenhuma ordem de serviço registrada
-                    </p>
-                  </div>
-                ) : (
-                  orders.filter(os => {
-                    const matchesFilter = orderFilter === 'all' || os.status === orderFilter;
-                    const matchesPriority = orderPriorityFilter === 'all' || (os.priority && os.priority.toLowerCase() === orderPriorityFilter);
-                    const matchesSearch = os.id.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                                          os.project.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                                          os.client.toLowerCase().includes(searchTerm.toLowerCase());
-                    return matchesFilter && matchesPriority && matchesSearch;
-                  }).slice(0, visibleOrdersCount).map((os, idx) => {
-                    // Map statuses for visual detail matching image
-                    const getOSBadgeDetails = (status: string) => {
-                      switch (status) {
-                        case 'execucao':
-                          return { label: 'Em andamento', dotColor: 'bg-white', textColor: 'text-neutral-300', badgeBg: 'bg-neutral-900/60 border-neutral-800/40' };
-                        case 'analise':
-                          return { label: 'Aguardando', dotColor: 'bg-[#60a5fa]', textColor: 'text-[#93c5fd]', badgeBg: 'bg-blue-950/20 border-blue-900/20' };
-                        case 'aguardando_pagamento':
-                          return { label: 'Aguardando Pagamento', dotColor: 'bg-purple-500', textColor: 'text-purple-400', badgeBg: 'bg-purple-950/20 border-purple-900/20' };
-                        case 'concluido':
-                          return { label: 'Concluída', dotColor: 'bg-[#4ade80]', textColor: 'text-[#86efac]', badgeBg: 'bg-emerald-950/20 border-emerald-900/20' };
-                        case 'impedido':
-                          return { label: 'Cancelada', dotColor: 'bg-[#f87171]', textColor: 'text-[#fca5a5]', badgeBg: 'bg-rose-950/20 border-rose-900/20' };
-                        default:
-                          return { label: status, dotColor: 'bg-neutral-500', textColor: 'text-neutral-400', badgeBg: 'bg-neutral-900/60 border-neutral-800/40' };
-                      }
-                    };
-
-                    const getOSServiceIcon = (project: string, status: string) => {
-                      const title = project.toLowerCase();
-                      if (status === 'aguardando_pagamento') return <CreditCard size={18} className="text-purple-400 animate-pulse" />;
-                      if (title.includes('inversor')) return <Activity size={18} className="text-emerald-400" />;
-                      if (title.includes('instalação') || title.includes('elétrica')) return <Wrench size={18} className="text-amber-400" />;
-                      if (title.includes('limpeza') || title.includes('placa')) return <CheckCircle2 size={18} className="text-sky-400" />;
-                      if (status === 'concluido') return <CheckCircle2 size={18} className="text-emerald-400" />;
-                      if (status === 'impedido') return <XCircle size={18} className="text-rose-400" />;
-                      return <Settings size={18} className="text-neutral-400" />;
-                    };
-
-                    const formatFriendlyTimeStr = (dateStr: string | Date) => {
-                      if (!dateStr) return 'Hoje 14:32';
-                      try {
-                        const d = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
-                        if (isNaN(d.getTime())) return String(dateStr);
-                        const now = new Date();
-                        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-                        const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-                        const compareDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-                        const timeStr = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                        if (compareDate.getTime() === today.getTime()) return `Hoje ${timeStr}`;
-                        if (compareDate.getTime() === yesterday.getTime()) return `Ontem ${timeStr}`;
-                        return `${d.toLocaleDateString('pt-BR')} ${timeStr}`;
-                      } catch {
-                        return String(dateStr);
-                      }
-                    };
-
-                    const badge = getOSBadgeDetails(os.status);
-                    const isExpanded = expandedOSId === os.id;
-
-                    return (
-                      <motion.div
-                        key={os.id}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: Math.min(idx * 0.03, 0.3) }}
-                        className="bg-[#0b0b0d]/90 border border-neutral-900/40 hover:border-neutral-800 rounded-2xl p-5 flex flex-col transition-all duration-300"
-                      >
-                        {/* Interactive Main Row click to toggle Admin controls */}
-                        <div 
-                          onClick={() => {
-                            if (user?.role === 'admin' || user?.role === 'manager' || user?.role === 'technician') {
-                              setExpandedOSId(expandedOSId === os.id ? null : os.id);
-                            } else {
-                              setSelectedAdminOSId(os.id);
-                            }
-                          }}
-                          className="flex items-center justify-between gap-4 cursor-pointer"
-                        >
-                          <div className="flex items-center gap-4 min-w-0">
-                            {/* Left circle avatar */}
-                            <div className="w-11 h-11 rounded-full bg-neutral-950 border border-neutral-900 flex items-center justify-center flex-shrink-0">
-                              {getOSServiceIcon(os.project, os.status)}
-                            </div>
-
-                            <div className="min-w-0 space-y-1">
-                              <h4 className="text-sm font-bold text-white tracking-tight font-sans">
-                                {formatOrderId(os.id)}
-                              </h4>
-                              <p className="text-xs text-neutral-400 font-sans truncate">
-                                <span className="text-neutral-500">Cliente:</span> {os.client}
-                              </p>
-                              <p className="text-xs text-neutral-400 font-sans truncate">
-                                <span className="text-neutral-500">Serviço:</span> {os.project}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Right elements: status, date, chevron */}
-                          <div className="flex items-center gap-4 flex-shrink-0">
-                            <div className="text-right flex flex-col items-end gap-2">
-                              <div className={`${badge.badgeBg} border px-3 py-1 rounded-full flex items-center gap-2`}>
-                                <span className={`w-1.5 h-1.5 rounded-full ${badge.dotColor}`} />
-                                <span className={`text-[10px] font-semibold ${badge.textColor}`}>
-                                  {badge.label}
-                                </span>
-                              </div>
-                              <span className="text-[10px] font-mono text-neutral-500">
-                                {formatFriendlyTimeStr(os.lastUpdate || os.startDate)}
-                              </span>
-                            </div>
-
-                            {/* Detalhes button */}
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedAdminOSId(os.id);
-                                }}
-                                className="px-3 py-1.5 rounded-xl text-[10px] bg-[#121214] border border-neutral-800 hover:bg-neutral-800 text-neutral-300 hover:text-white font-mono uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer shadow-sm"
-                              >
-                                Detalhes <ChevronRight size={12} />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Collapsible Admin Controls Area */}
-                        {isExpanded && (
-                          <div className="border-t border-neutral-900/60 mt-4 pt-4 space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-sans">
-                              {/* Technician Selector */}
-                              <div className="space-y-1">
-                                <label className="text-[10px] text-neutral-500 font-mono uppercase tracking-wider block">Técnico Responsável</label>
-                                <select
-                                  value={os.responsible?.name || 'Carlos Eduardo'}
-                                  onChange={(e) => handleResponsibleChange(os.id, e.target.value)}
-                                  className="w-full bg-[#030303] text-xs text-white border border-neutral-850 rounded-xl px-3 py-2.5 focus:outline-none focus:border-neutral-700 font-sans cursor-pointer font-semibold"
-                                >
-                                  <option value="Carlos Eduardo">Carlos Eduardo</option>
-                                  <option value="Elias Vance">Elias Vance</option>
-                                  <option value="Barney Calhoun">Barney Calhoun</option>
-                                  <option value="Isaac Kleiner">Isaac Kleiner</option>
-                                </select>
-                              </div>
-
-                              {/* Status Selector */}
-                              <div className="space-y-1">
-                                <label className="text-[10px] text-neutral-500 font-mono uppercase tracking-wider block">Status Operacional</label>
-                                <select
-                                  value={os.status}
-                                  onChange={(e) => handleOSStatusChange(os.id, e.target.value as any)}
-                                  className="w-full bg-[#030303] text-xs text-white border border-neutral-850 rounded-xl px-3 py-2.5 focus:outline-none focus:border-neutral-700 font-sans cursor-pointer font-semibold"
-                                >
-                                  <option value="analise">Em análise</option>
-                                  <option value="execucao">Em execução</option>
-                                  <option value="aguardando_pagamento">Aguardando Pagamento</option>
-                                  <option value="concluido">Concluído</option>
-                                  <option value="impedido">Cancelada / Impedida</option>
-                                </select>
-                              </div>
-
-                              {/* Progress bar and control */}
-                              <div className="space-y-1">
-                                <label className="text-[10px] text-neutral-500 font-mono uppercase tracking-wider block">Progresso: {os.progress || 0}%</label>
-                                <div className="flex items-center gap-3 pt-2">
-                                  <button
-                                    onClick={() => {
-                                      const prevProg = os.progress || 0;
-                                      const nextProg = Math.max(0, prevProg - 10);
-                                      setOrders(prev => prev.map(o => o.id === os.id ? { ...o, progress: nextProg } : o));
-                                      orderService.updateOrderProgress(os.id, nextProg)
-                                        .then(() => {
-                                          triggerToast(`Progresso atualizado para ${nextProg}% com sucesso.`);
-                                        })
-                                        .catch(err => {
-                                          console.error('Erro ao atualizar progresso:', err);
-                                          triggerToast('Erro ao atualizar progresso. Revertendo...');
-                                          setOrders(prev => prev.map(o => o.id === os.id ? { ...o, progress: prevProg } : o));
-                                        });
-                                    }}
-                                    className="p-1.5 bg-neutral-900 border border-neutral-850 hover:bg-neutral-850 text-neutral-400 hover:text-white rounded-lg cursor-pointer"
-                                  >
-                                    <Minus size={12} />
-                                  </button>
-                                  
-                                  <div className="flex-grow bg-neutral-950 h-2 rounded-full overflow-hidden border border-neutral-900">
-                                    <div className="bg-white h-full transition-all duration-300" style={{ width: `${os.progress || 0}%` }}></div>
-                                  </div>
-
-                                  <button
-                                    onClick={() => {
-                                      const prevProg = os.progress || 0;
-                                      const nextProg = Math.min(100, prevProg + 10);
-                                      setOrders(prev => prev.map(o => o.id === os.id ? { ...o, progress: nextProg } : o));
-                                      orderService.updateOrderProgress(os.id, nextProg)
-                                        .then(() => {
-                                          triggerToast(`Progresso atualizado para ${nextProg}% com sucesso.`);
-                                        })
-                                        .catch(err => {
-                                          console.error('Erro ao atualizar progresso:', err);
-                                          triggerToast('Erro ao atualizar progresso. Revertendo...');
-                                          setOrders(prev => prev.map(o => o.id === os.id ? { ...o, progress: prevProg } : o));
-                                        });
-                                    }}
-                                    className="p-1.5 bg-neutral-900 border border-neutral-850 hover:bg-neutral-850 text-neutral-400 hover:text-white rounded-lg cursor-pointer"
-                                  >
-                                    <Plus size={12} />
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Administrative Quick Actions Row */}
-                            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-neutral-900/40">
-                              <div className="flex items-center gap-2">
-                                <button
-                                  onClick={() => handleApproveOrder(os.id)}
-                                  disabled={os.status === 'execucao'}
-                                  className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                                    os.status === 'execucao'
-                                      ? 'bg-neutral-950 text-neutral-600 border-neutral-900 cursor-not-allowed'
-                                      : 'bg-emerald-950/40 text-emerald-400 border-emerald-900/30 hover:bg-emerald-500 hover:text-black hover:border-emerald-500 shadow-sm'
-                                  }`}
-                                >
-                                  Aprovar OS
-                                </button>
-                                <button
-                                  onClick={() => handleRejectOrder(os.id)}
-                                  disabled={os.status === 'impedido'}
-                                  className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                                    os.status === 'impedido'
-                                      ? 'bg-neutral-950 text-neutral-600 border-neutral-900 cursor-not-allowed'
-                                      : 'bg-red-950/40 text-red-400 border-red-900/30 hover:bg-red-500 hover:text-white hover:border-red-500 shadow-sm'
-                                  }`}
-                                >
-                                  Reprovar OS
-                                </button>
-                              </div>
-
-                              <button
-                                onClick={() => handleDeleteOrder(os.id)}
-                                className="flex items-center gap-1 px-3 py-2 bg-rose-950/20 text-rose-400 border border-rose-900/30 hover:bg-rose-500 hover:text-white hover:border-rose-500 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm"
-                                title="Deletar permanentemente"
-                              >
-                                <Trash2 size={13} /> Excluir OS
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </motion.div>
-                    );
-                  })
-                )}
-              </div>
-
-              {/* Load More Button */}
-              {orders.filter(os => {
-                const matchesFilter = orderFilter === 'all' || os.status === orderFilter;
-                const matchesPriority = orderPriorityFilter === 'all' || (os.priority && os.priority.toLowerCase() === orderPriorityFilter);
-                const matchesSearch = os.id.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                                      os.project.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                                      os.client.toLowerCase().includes(searchTerm.toLowerCase());
-                return matchesFilter && matchesPriority && matchesSearch;
-              }).length > visibleOrdersCount && (
-                <div className="mt-5">
-                  <button
-                    onClick={() => setVisibleOrdersCount(prev => prev + 6)}
-                    className="w-full bg-[#0b0b0d] hover:bg-[#0e0e11] border border-neutral-900 hover:border-neutral-800 text-xs font-semibold py-4 rounded-xl text-neutral-400 hover:text-white transition-all cursor-pointer text-center"
-                  >
-                    Carregar mais
-                  </button>
-                </div>
-              )}
-
-              {/* Custom floating design accent matching provided image bottom */}
-              <div className="flex justify-center pt-8 pb-2 border-t border-neutral-950 mt-8">
-                <div className="relative flex items-center justify-center">
-                  <div className="absolute inset-0 bg-white/2 rounded-full blur-md animate-pulse"></div>
-                  <div className="w-12 h-12 rounded-full border border-neutral-800 bg-neutral-950 flex items-center justify-center text-neutral-400 shadow-xl shadow-black/90 z-10 hover:border-neutral-700 hover:text-white transition-all duration-300">
-                    <Infinity size={20} />
-                  </div>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        ))}
-
-        {/* ====================================================
-            TAB 12: 'reports' (Relatórios)
-            ==================================================== */}
-        {activeTab === 'reports' && (
-          <div className="p-6 md:p-8 space-y-6 flex flex-col grow text-left">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-900/40">
-              <div className="space-y-0.5">
-                <h1 className="text-3xl font-display text-white tracking-tight leading-none uppercase">Relatórios</h1>
-                <p className="text-xs text-neutral-500 font-sans font-medium">Gere insights do seu negócio</p>
-              </div>
-              <button className="border border-neutral-800 bg-neutral-950/40 hover:bg-neutral-900 text-white font-mono text-[10px] uppercase tracking-[0.18em] px-4 py-2.5 rounded-xl flex items-center gap-2 transition-all cursor-pointer">
-                <Download size={13} className="text-neutral-400" />
-                <span>Exportar</span>
-              </button>
-            </div>
-
-            {/* Filter Panel */}
-            <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-5 rounded-2xl">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-mono uppercase tracking-widest text-neutral-500 font-bold block">Periodo</label>
-                  <div className="relative">
-                    <select 
-                      value={reportsPeriod}
-                      onChange={(e) => setReportsPeriod(e.target.value)}
-                      className="w-full bg-[#121214] border border-neutral-800 text-xs text-white px-4 py-3 rounded-xl appearance-none focus:outline-none focus:border-neutral-700 font-sans font-medium cursor-pointer"
-                    >
-                      <option value="30d">Últimos 30 dias</option>
-                      <option value="7d">Últimos 7 dias</option>
-                      <option value="mes">Este mês</option>
-                      <option value="ano">Este ano</option>
-                    </select>
-                    <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-mono uppercase tracking-widest text-neutral-500 font-bold block">Buscar / Filtro</label>
-                  <div className="relative">
-                    <select className="w-full bg-[#121214] border border-neutral-800 text-xs text-white px-4 py-3 rounded-xl appearance-none focus:outline-none focus:border-neutral-700 font-sans font-medium">
-                      <option>Todos os Especialistas</option>
-                      <option>Carlos E.</option>
-                      <option>Elias V.</option>
-                      <option>Barney C.</option>
-                      <option>Isaac K.</option>
-                    </select>
-                    <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Grid Row: 2 Metrics Cards & Contato Card */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              {/* Left Side Metrics - 8 cols */}
-              <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Card 1: Ganhos/Faturamento */}
-                <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-6 rounded-2xl flex flex-col justify-between relative overflow-hidden group">
-                  <div className="flex justify-between items-start">
-                    <span className="text-[11px] font-mono uppercase tracking-[0.15em] text-neutral-500 font-bold">Faturamento Total</span>
-                    <div className="w-9 h-9 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400">
-                      <Coins size={16} />
-                    </div>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-3xl font-display font-black text-white tracking-tight">
-                      R$ {orders.reduce((acc, o) => acc + (Number(o.budgetValue) || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                    </span>
-                    <span className="text-xs font-semibold text-emerald-500 block mt-2 flex items-center gap-1">
-                      <TrendingUp size={12} />
-                      <span>Dados reais em tempo real</span>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Card 2: Ordens Concluídas */}
-                <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-6 rounded-2xl flex flex-col justify-between relative overflow-hidden group">
-                  <div className="flex justify-between items-start">
-                    <span className="text-[11px] font-mono uppercase tracking-[0.15em] text-neutral-500 font-bold">Ordens Concluídas</span>
-                    <div className="w-9 h-9 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400">
-                      <CheckCircle2 size={16} />
-                    </div>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-3xl font-display font-black text-white tracking-tight">
-                      {orders.filter(o => o.status === 'concluido').length}
-                    </span>
-                    <span className="text-xs font-semibold text-emerald-500 block mt-2 flex items-center gap-1">
-                      <TrendingUp size={12} />
-                      <span>Sincronizado com o banco</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Side: Contato - 4 cols */}
-              <div className="lg:col-span-4 bg-[#0b0b0d]/90 border border-neutral-900/60 p-6 rounded-2xl flex flex-col justify-between h-full">
-                <div>
-                  <span className="text-[11px] font-mono uppercase tracking-[0.15em] text-neutral-500 font-bold block mb-4">Contato</span>
-                  <div className="space-y-3.5">
-                    <div className="flex items-center gap-3 text-neutral-300">
-                      <div className="w-8 h-8 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400 shrink-0">
-                        <Mail size={14} />
-                      </div>
-                      <span className="text-xs font-sans font-medium text-neutral-400 truncate">contato@gxservices.com</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-neutral-300">
-                      <div className="w-8 h-8 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400 shrink-0">
-                        <Phone size={14} />
-                      </div>
-                      <span className="text-xs font-sans font-medium text-neutral-400 truncate">(21) 98878-5432</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-neutral-300">
-                      <div className="w-8 h-8 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400 shrink-0">
-                        <MapPin size={14} />
-                      </div>
-                      <span className="text-xs font-sans font-medium text-neutral-400 truncate">Belo Horizonte, MG</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Line Chart Card */}
-            <div 
-              className="group/animated-card relative overflow-hidden bg-[#0b0b0d]/95 border border-neutral-900/60 hover:border-neutral-800/80 p-6 rounded-2xl flex flex-col text-left transition-all duration-300"
-              onMouseEnter={() => setHoveredDesempenho(true)}
-              onMouseLeave={() => setHoveredDesempenho(false)}
-            >
-              {/* 1. Grid Layer Backdrop */}
-              <div className="pointer-events-none absolute inset-0 z-0 h-full w-full bg-transparent bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:16px_16px] bg-center opacity-70 [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)]" />
-
-              {/* 2. Ellipse Gradient (Spotlight) */}
-              <div 
-                className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-700 ease-in-out flex items-center justify-center"
-                style={{ opacity: hoveredDesempenho ? 0.18 : 0.06 }}
-              >
-                <div 
-                  className="w-[80%] h-[80%] rounded-full blur-[80px] transition-transform duration-1000 ease-out"
-                  style={{
-                    background: 'radial-gradient(circle, #ffffff 0%, transparent 70%)',
-                    transform: hoveredDesempenho ? 'scale(1.15)' : 'scale(0.95)',
-                  }}
-                />
-              </div>
-
-              {/* 3. Layer4: Animated Responsive Wavy Wavebars in the background */}
-              <div className="absolute bottom-0 left-0 right-0 h-16 z-0 opacity-[0.03] group-hover/animated-card:opacity-[0.08] transition-opacity duration-500 pointer-events-none flex items-end justify-around px-8 overflow-hidden">
-                {Array.from({ length: 28 }).map((_, i) => {
-                  const baseHeight = 15 + (Math.sin(i * 0.9) * 10) + (Math.cos(i * 0.4) * 6);
-                  const hoverHeight = baseHeight * 1.5;
-                  return (
-                    <div 
-                      key={i}
-                      className="w-1 bg-neutral-400 rounded-t transition-all duration-500 ease-in-out"
-                      style={{
-                        height: hoveredDesempenho ? `${hoverHeight}px` : `${baseHeight}px`,
-                        backgroundColor: hoveredDesempenho ? (i % 2 === 0 ? '#ffffff' : '#a3a3a3') : '#52525b',
-                      }}
-                    />
-                  );
-                })}
-              </div>
-
-              {/* 4. Corner Tech badge */}
-              <div className="absolute top-4 right-32 z-10 pointer-events-none flex gap-1.5">
-                <div className={`flex shrink-0 items-center rounded-full border border-white/5 bg-black/40 px-2 py-0.5 backdrop-blur-sm transition-all duration-300 ${hoveredDesempenho ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}>
-                  <div className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                  <span className="ml-1.5 text-[9px] font-mono text-white/70">ANALYTICS_CORE</span>
-                </div>
-              </div>
-
-              {/* Content wrapper with relative z-10 */}
-              <div className="relative z-10 flex flex-col h-full w-full">
-                <h3 className="text-sm font-display uppercase tracking-wider text-white mb-6">Desempenho</h3>
-                <div className="h-60 w-full relative">
-                  <Visual3
-                    mainColor="#ffffff"
-                    secondaryColor="#737373"
-                    gridColor="rgba(255, 255, 255, 0.05)"
-                    badge1Text="+18,4%"
-                    badge2Text="+22,3%"
-                    tooltipTitle="Desempenho Operacional"
-                    tooltipDesc="Controle de resposta em tempo real e rendimento ativo."
-                    filterValue={reportsPeriod}
-                    chartType="performance"
-                    customData={performanceChartData}
-                  />
-                </div>
-              </div>
-
-              {/* Swooping infinity footer accent inside the report card to match the visual flow */}
-              <div className="flex justify-center pt-8 pb-2 border-t border-neutral-900/40 mt-8">
-                <div className="relative flex items-center justify-center">
-                  <div className="absolute inset-0 bg-white/2 rounded-full blur-md animate-pulse"></div>
-                  <div className="w-12 h-12 rounded-full border border-neutral-800 bg-neutral-950 flex items-center justify-center text-neutral-400 shadow-xl shadow-black/90 z-10 hover:border-neutral-700 hover:text-white transition-all duration-300 cursor-pointer">
-                    <Infinity size={20} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================
-            TAB 13: 'users' (Membros da Equipe / Usuários)
-            ==================================================== */}
-        {activeTab === 'users' && (
-          <div className="p-6 md:p-8 space-y-6 flex flex-col grow text-left">
-            
-            {/* Main Card Wrapper */}
-            <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-6 sm:p-8 rounded-2xl flex flex-col text-left relative overflow-hidden">
-              
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-900/40">
-                <div className="space-y-0.5">
-                  <h1 className="text-3xl font-display text-white tracking-tight leading-none uppercase">Usuários</h1>
-                  <p className="text-xs text-neutral-500 font-sans font-medium">Gerencie acessos do sistema</p>
-                </div>
-                <button 
-                  onClick={() => setShowAddUserModal(true)} 
-                  className="bg-white text-black font-sans font-bold text-[11px] px-4 py-2.5 rounded-xl uppercase tracking-wider flex items-center gap-1 hover:bg-neutral-200 transition-all cursor-pointer shadow-md"
-                >
-                  <Plus size={13} strokeWidth={3} />
-                  <span>Novo Usuário</span>
-                </button>
-              </div>
-
-              {/* Search & filters row */}
-              <div className="flex flex-col sm:flex-row gap-3 mt-6">
-                {/* Search Input */}
-                <div className="relative flex-1">
-                  <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
-                  <input 
-                    type="text" 
-                    placeholder="Buscar usuários..." 
-                    value={userSearchQuery}
-                    onChange={(e) => setUserSearchQuery(e.target.value)}
-                    className="w-full bg-[#121214] border border-neutral-800 text-xs text-white pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-neutral-700 font-sans"
-                  />
-                </div>
-                {/* Role Select Dropdown */}
-                <div className="relative w-full sm:w-44">
-                  <select 
-                    value={userRoleFilter}
-                    onChange={(e) => setUserRoleFilter(e.target.value)}
-                    className="w-full bg-[#121214] border border-neutral-800 text-xs text-white px-4 py-3 rounded-xl appearance-none focus:outline-none focus:border-neutral-700 font-sans font-medium"
-                  >
-                    <option value="Todos">Todos</option>
-                    <option value="Admin">Admin</option>
-                    <option value="Técnico">Técnico</option>
-                    <option value="Manager">Manager</option>
-                    <option value="Cliente">Cliente</option>
-                  </select>
-                  <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
-                </div>
-              </div>
-
-              {/* User List Stack */}
-              <div className="space-y-3 mt-6">
-                {usersList
-                  .filter(user => {
-                    const matchesSearch = user.name.toLowerCase().includes(userSearchQuery.toLowerCase()) || 
-                                          user.email.toLowerCase().includes(userSearchQuery.toLowerCase());
-                    const matchesRole = userRoleFilter === 'Todos' || 
-                      (userRoleFilter === 'Admin' && user.role === 'admin') ||
-                      (userRoleFilter === 'Técnico' && user.role === 'technician') ||
-                      (userRoleFilter === 'Manager' && user.role === 'manager') ||
-                      (userRoleFilter === 'Cliente' && user.role === 'client');
-                    return matchesSearch && matchesRole;
-                  })
-                  .map((user, idx) => {
-                    // Badge styling depending on role
-                    let badgeBg = '';
-                    let dotBg = '';
-                    let badgeText = '';
-                    
-                    if (user.role === 'admin') {
-                      badgeBg = 'bg-emerald-500/10 border-emerald-500/20';
-                      dotBg = 'bg-emerald-500';
-                      badgeText = 'text-emerald-400';
-                    } else if (user.role === 'technician') {
-                      badgeBg = 'bg-blue-500/10 border-blue-500/20';
-                      dotBg = 'bg-blue-500';
-                      badgeText = 'text-blue-400';
-                    } else if (user.role === 'manager') {
-                      badgeBg = 'bg-purple-500/10 border-purple-500/20';
-                      dotBg = 'bg-purple-500';
-                      badgeText = 'text-purple-400';
-                    } else {
-                      badgeBg = 'bg-amber-500/10 border-amber-500/20';
-                      dotBg = 'bg-amber-500';
-                      badgeText = 'text-amber-400';
-                    }
-
-                    return (
-                      <div key={idx} className="bg-[#121214]/60 border border-neutral-900/60 p-4 rounded-xl flex items-center justify-between hover:border-neutral-800/80 transition-all flex-wrap sm:flex-nowrap gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="relative">
-                            <img src={user.avatar} alt={user.name} className="w-11 h-11 rounded-full border border-neutral-800 object-cover" />
-                            <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border border-black ${user.status === 'Online' ? 'bg-emerald-500' : 'bg-neutral-500'}`}></span>
-                          </div>
-                          <div className="flex flex-col text-left">
-                            <span className="text-sm font-sans font-semibold text-white leading-tight">{user.name}</span>
-                            <span className="text-xs font-sans text-neutral-500 mt-0.5">{user.email}</span>
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
-                          {/* Specialty/Technical Area for Technician */}
-                          {user.role === 'technician' && (
-                            <div className="flex items-center gap-1.5 bg-[#121214] border border-neutral-800 rounded-xl px-3 py-1.5">
-                              <span className="text-[10px] font-mono text-neutral-500 uppercase font-semibold">Área:</span>
-                              <input
-                                type="text"
-                                placeholder="ex: Elétrica"
-                                value={user.technicalArea || ''}
-                                onChange={(e) => {
-                                  setUsersList(prev => prev.map(u => u.id === user.id ? { ...u, technicalArea: e.target.value } : u));
-                                }}
-                                onBlur={async (e) => {
-                                  await handleUpdateUserRole(user.id, 'technician', e.target.value);
-                                }}
-                                onKeyDown={async (e) => {
-                                  if (e.key === 'Enter') {
-                                    (e.target as HTMLInputElement).blur();
-                                  }
-                                }}
-                                className="bg-transparent border-none text-[11px] text-white focus:outline-none w-24 font-sans font-medium"
-                              />
-                            </div>
-                          )}
-
-                          {/* Interactive Role Dropdown */}
-                          <div className="relative">
-                            <select
-                              value={user.role}
-                              disabled={user.email === 'makeriadeal06@gmail.com'}
-                              onChange={async (e) => {
-                                const val = e.target.value;
-                                await handleUpdateUserRole(user.id, val, user.technicalArea);
-                              }}
-                              className={`bg-[#121214] border ${badgeBg} ${badgeText} text-[10px] font-mono uppercase tracking-wider font-bold pl-3.5 pr-8 py-2 rounded-full cursor-pointer focus:outline-none focus:border-neutral-700 appearance-none transition-all`}
-                            >
-                              <option value="client" className="bg-[#0b0b0d] text-amber-400">Cliente</option>
-                              <option value="technician" className="bg-[#0b0b0d] text-blue-400">Técnico</option>
-                              <option value="manager" className="bg-[#0b0b0d] text-purple-400">Manager</option>
-                              <option value="admin" className="bg-[#0b0b0d] text-emerald-400">Admin</option>
-                            </select>
-                            {user.email !== 'makeriadeal06@gmail.com' && (
-                              <ChevronDown size={11} className={`absolute right-3 top-1/2 -translate-y-1/2 ${badgeText} pointer-events-none`} />
-                            )}
-                          </div>
-                          
-                          {/* Quick remove action */}
-                          <div className="flex items-center gap-1 text-neutral-600">
-                            {user.email !== 'makeriadeal06@gmail.com' && (
-                              <button 
-                                onClick={() => handleRemoveUser(user.id, user.name)}
-                                className="p-1 hover:text-red-400 hover:bg-white/5 rounded transition-all cursor-pointer"
-                                title="Remover"
-                              >
-                                <Minus size={14} />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                {usersList.filter(user => {
-                  const matchesSearch = user.name.toLowerCase().includes(userSearchQuery.toLowerCase()) || 
-                                        user.email.toLowerCase().includes(userSearchQuery.toLowerCase());
-                  const matchesRole = userRoleFilter === 'Todos' || 
-                    (userRoleFilter === 'Admin' && user.role === 'admin') ||
-                    (userRoleFilter === 'Técnico' && user.role === 'technician') ||
-                    (userRoleFilter === 'Manager' && user.role === 'manager') ||
-                    (userRoleFilter === 'Cliente' && user.role === 'client');
-                  return matchesSearch && matchesRole;
-                }).length === 0 && (
-                  <div className="text-center py-8 text-neutral-500 font-sans text-xs">
-                    Nenhum usuário encontrado correspondente aos filtros.
-                  </div>
-                )}
-              </div>
-
-              {/* Bottom Curve Centered Infinity Accent */}
-              <div className="flex justify-center pt-8 pb-2 border-t border-neutral-900/40 mt-8">
-                <div className="relative flex items-center justify-center">
-                  <div className="absolute inset-0 bg-white/2 rounded-full blur-md animate-pulse"></div>
-                  <div className="w-12 h-12 rounded-full border border-neutral-800 bg-neutral-950 flex items-center justify-center text-neutral-400 shadow-xl shadow-black/90 z-10 hover:border-neutral-700 hover:text-white transition-all duration-300 cursor-pointer">
-                    <Infinity size={20} />
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-8 sm:p-12 rounded-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 text-left">
-              <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/20 to-transparent pointer-events-none"></div>
-              <div className="flex flex-col sm:flex-row items-center gap-6 z-10">
-                <div className="flex flex-col items-center sm:items-start">
-                  <span className="font-display font-black text-4xl italic tracking-tighter text-white uppercase select-none">Ø</span>
-                  <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 font-bold leading-none -mt-1 block">SERVICES</span>
-                </div>
-                <div className="hidden sm:block h-10 w-px bg-neutral-800"></div>
-                <p className="text-sm font-sans font-medium text-neutral-400 tracking-wider text-center sm:text-left max-w-sm uppercase leading-relaxed">
-                  SISTEMA INTELIGENTE PARA GESTÃO DE SERVIÇOS TÉCNICOS
-                </p>
-              </div>
-              <div className="text-[9px] font-mono uppercase tracking-widest text-neutral-600 font-bold bg-[#121214] border border-neutral-900/40 px-3.5 py-1.5 rounded-full">
-                ADMIN SECURE PLATFORM
-              </div>
-            </div>
-
-            {/* Add User Modal */}
-            <AnimatePresence>
-              {showAddUserModal && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    className="relative w-full max-w-md bg-[#0a0a0a] border border-neutral-900 rounded-2xl overflow-hidden shadow-2xl p-6 text-left"
-                  >
-                    <div className="flex justify-between items-center pb-4 border-b border-neutral-900">
-                      <h3 className="text-base font-display font-bold uppercase tracking-wider text-white">Novo Usuário</h3>
-                      <button 
-                        onClick={() => setShowAddUserModal(false)}
-                        className="text-neutral-500 hover:text-white transition-colors cursor-pointer"
-                      >
-                        <X size={18} />
-                      </button>
-                    </div>
-
-                    <form onSubmit={async (e) => {
-                      e.preventDefault();
-                      if (!newUser.name || !newUser.email) {
-                        alert('Por favor, preencha todos os campos obrigatórios.');
-                        return;
-                      }
-                      const defaultAvatar = newUser.role === 'Manager' 
-                        ? "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%231a1a1a'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E"
-                        : newUser.role === 'Admin' 
-                          ? "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818cf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%231e1b4b'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E"
-                          : newUser.role === 'Técnico'
-                            ? "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232dd4bf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%23042f2e'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E"
-                            : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%23451a03'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E";
-                      
-                      const mappedRole = getEnglishRoleName(newUser.role);
-                      const cleanEmail = newUser.email.trim().toLowerCase();
-
-                      try {
-                        const userColRef = collection(db, 'users');
-                        const newDocRef = doc(userColRef);
-                        
-                        let permissions = {
-                          dashboard: false,
-                          clients: false,
-                          orders: true,
-                          projects: true,
-                          files: true,
-                          reports: false,
-                          settings: false,
-                          users: false,
-                        };
-
-                        if (mappedRole === 'admin') {
-                          permissions = {
-                            dashboard: true,
-                            clients: true,
-                            orders: true,
-                            projects: true,
-                            files: true,
-                            reports: true,
-                            settings: true,
-                            users: true,
-                          };
-                        } else if (mappedRole === 'manager') {
-                          permissions = {
-                            dashboard: true,
-                            clients: true,
-                            orders: true,
-                            projects: true,
-                            files: true,
-                            reports: true,
-                            settings: true,
-                            users: false,
-                          };
-                        } else if (mappedRole === 'technician') {
-                          permissions = {
-                            dashboard: true,
-                            clients: true,
-                            orders: true,
-                            projects: true,
-                            files: true,
-                            reports: false,
-                            settings: false,
-                            users: false,
-                          };
-                        }
-
-                        await setDoc(newDocRef, {
-                          uid: newDocRef.id,
-                          name: newUser.name,
-                          email: cleanEmail,
-                          role: mappedRole,
-                          active: true,
-                          photoURL: newUser.avatar || defaultAvatar,
-                          phone: '',
-                          company: mappedRole === 'client' ? 'Cliente' : 'Equipe GX',
-                          createdAt: new Date().toISOString(),
-                          lastLogin: new Date().toISOString(),
-                          permissions,
-                          technicalArea: mappedRole === 'technician' ? (newUser.technicalArea || '') : ''
-                        });
-
-                        triggerToast(`Usuário ${newUser.name} pré-cadastrado com sucesso!`);
-                      } catch (err) {
-                        console.error('Erro ao pré-cadastrar usuário:', err);
-                        triggerToast('Erro ao criar usuário no banco de dados.');
-                      }
-
-                      setNewUser({ name: '', email: '', role: 'Cliente', avatar: '', status: 'Online', technicalArea: '' });
-                      setShowAddUserModal(false);
-                    }} className="space-y-4 mt-4">
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Nome Completo</label>
-                        <input 
-                          type="text"
-                          required
-                          value={newUser.name}
-                          onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-                          className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
-                          placeholder="Ex: Pedro Lucas"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">E-mail</label>
-                        <input 
-                          type="email"
-                          required
-                          value={newUser.email}
-                          onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                          className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
-                          placeholder="Ex: pedro@gxservice.com"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Função / Cargo</label>
-                        <select 
-                          value={newUser.role}
-                          onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
-                          className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white focus:outline-none focus:border-neutral-700 font-sans font-medium"
-                        >
-                          <option value="Admin">Admin</option>
-                          <option value="Técnico">Técnico</option>
-                          <option value="Manager">Manager</option>
-                          <option value="Cliente">Cliente</option>
-                        </select>
-                      </div>
-
-                      {newUser.role === 'Técnico' && (
-                        <div className="space-y-1.5">
-                          <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Área Técnica / Especialidade</label>
-                          <input 
-                            type="text"
-                            value={newUser.technicalArea || ''}
-                            onChange={(e) => setNewUser({ ...newUser, technicalArea: e.target.value })}
-                            className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
-                            placeholder="Ex: Elétrica, Automação, Mecânica"
-                          />
-                        </div>
-                      )}
-
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Link do Avatar (Opcional)</label>
-                        <input 
-                          type="text"
-                          value={newUser.avatar}
-                          onChange={(e) => setNewUser({ ...newUser, avatar: e.target.value })}
-                          className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
-                          placeholder="https://example.com/seu-avatar.png"
-                        />
-                      </div>
-
-                      <div className="flex gap-3 pt-4 border-t border-neutral-900">
-                        <button 
-                          type="button"
-                          onClick={() => setShowAddUserModal(false)}
-                          className="flex-1 bg-neutral-900 hover:bg-neutral-800 text-white transition-all py-3 rounded-xl text-xs font-mono font-semibold uppercase tracking-wider cursor-pointer text-center"
-                        >
-                          Cancelar
-                        </button>
-                        <button 
-                          type="submit"
-                          className="flex-1 bg-white text-black hover:bg-neutral-200 transition-all py-3 rounded-xl text-xs font-mono font-black uppercase tracking-widest cursor-pointer text-center"
-                        >
-                          Adicionar
-                        </button>
-                      </div>
                     </form>
-                  </motion.div>
-                </div>
-              )}
-            </AnimatePresence>
 
-          </div>
-        )}
-
-        {/* ====================================================
-            OLD ANALYTICS FALLBACK (DISABLED)
-            ==================================================== */}
-        {false && activeTab === 'analytics' && (
-          <div className="p-8 md:p-12 space-y-8 flex flex-col grow text-left">
-            
-            {/* Header / Telemetry Row */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-white/5">
-              <div className="space-y-1">
-                <span className="text-[9px] font-mono uppercase tracking-widest text-white/50 block">GX SERVICE ADMINISTRATIVE PORTAL</span>
-                <h1 className="text-lg md:text-xl font-mono font-black text-white tracking-tight uppercase">
-                  CONTROL CENTER & METRICS
-                </h1>
-                <p className="text-xs text-[#777777] font-sans leading-relaxed max-w-xl">
-                  Real-time operational ledger and client peer registry. Manage system scaling, metrics, and core Firestore resources.
-                </p>
-              </div>
-
-              {/* Sub-nav tabs */}
-              <div className="bg-[#111111] border border-white/5 p-1 rounded-xl flex gap-1 font-mono text-[10px] uppercase">
-                <button
-                  type="button"
-                  onClick={() => setAdminSubTab('overview')}
-                  className={`px-4 py-2 rounded-lg transition-all cursor-pointer ${
-                    adminSubTab === 'overview' ? 'bg-white text-black font-bold' : 'text-[#777777] hover:text-white'
-                  }`}
-                >
-                  Overview & Charts
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAdminSubTab('clients')}
-                  className={`px-4 py-2 rounded-lg transition-all cursor-pointer ${
-                    adminSubTab === 'clients' ? 'bg-white text-black font-bold' : 'text-[#777777] hover:text-white'
-                  }`}
-                >
-                  Clients ({clientsList.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAdminSubTab('ledger')}
-                  className={`px-4 py-2 rounded-lg transition-all cursor-pointer ${
-                    adminSubTab === 'ledger' ? 'bg-white text-black font-bold' : 'text-[#777777] hover:text-white'
-                  }`}
-                >
-                  Orders Ledger ({orders.length})
-                </button>
-              </div>
-            </div>
-
-            {/* ==================== SUB-TAB: OVERVIEW ==================== */}
-            {adminSubTab === 'overview' && (
-              <div className="space-y-8">
-                
-                {/* Bento Grid KPIs */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  
-                  {/* KPI 1 */}
-                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center relative overflow-hidden group">
-                    <div className="text-left space-y-1 z-10">
-                      <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">ACTIVE PIPELINES</span>
-                      <span className="text-3xl font-mono font-black text-white block">
-                        {orders.filter(o => o.status !== 'concluido').length}
-                      </span>
-                      <span className="text-[9px] font-mono text-green-400 block">+{orders.filter(o => o.status === 'execucao').length} IN REPAIR</span>
-                    </div>
-                    <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-white/50 group-hover:text-white transition-colors">
-                      <Wrench size={18} />
-                    </div>
                   </div>
 
-                  {/* KPI 2 */}
-                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center relative overflow-hidden group">
-                    <div className="text-left space-y-1 z-10">
-                      <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">CLIENT PEERS</span>
-                      <span className="text-3xl font-mono font-black text-white block">{clientsList.length}</span>
-                      <span className="text-[9px] font-mono text-green-400 block">100% FIRESTORE SYNC</span>
-                    </div>
-                    <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-white/50 group-hover:text-white transition-colors">
-                      <Users size={18} />
-                    </div>
-                  </div>
-
-                  {/* KPI 3 */}
-                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center relative overflow-hidden group">
-                    <div className="text-left space-y-1 z-10">
-                      <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">OPERATIONAL ACCURACY</span>
-                      <span className="text-3xl font-mono font-black text-white block">
-                        {orders.length > 0 ? Math.round((orders.filter(o => o.status === 'concluido').length / orders.length) * 100) : 100}%
-                      </span>
-                      <span className="text-[9px] font-mono text-green-400 block">SLA ACCURACY RATING</span>
-                    </div>
-                    <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-white/50 group-hover:text-white transition-colors">
-                      <CheckCircle2 size={18} />
-                    </div>
-                  </div>
-
-                  {/* KPI 4 */}
-                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center relative overflow-hidden group">
-                    <div className="text-left space-y-1 z-10">
-                      <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">PENDING VALUE</span>
-                      <span className="text-3xl font-mono font-black text-white block">
-                        R$ {(orders.filter(o => o.status !== 'concluido').length * 1450).toLocaleString('pt-BR')}
-                      </span>
-                      <span className="text-[9px] font-mono text-amber-400 block">ESTIMATED WORK VALUES</span>
-                    </div>
-                    <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-white/50 group-hover:text-white transition-colors">
-                      <Coins size={18} />
-                    </div>
-                  </div>
-
-                </div>
-
-                {/* Recharts Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  
-                  {/* Chart 1: Revenue & Projections */}
-                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4">
-                    <div className="text-left">
-                      <h3 className="text-xs font-mono font-black uppercase tracking-wider text-white">
-                        Revenue Growth & Margin Projections
-                      </h3>
-                      <p className="text-[10px] text-[#777777] font-mono">Bimonthly financial scaling metrics</p>
-                    </div>
-
-                    <div className="h-64 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart
-                          data={getChartsData}
-                          margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                        >
-                          <defs>
-                            <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#ffffff" stopOpacity={0.15}/>
-                              <stop offset="95%" stopColor="#ffffff" stopOpacity={0}/>
-                            </linearGradient>
-                            <linearGradient id="colorMargin" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#22c55e" stopOpacity={0.15}/>
-                              <stop offset="95%" stopColor="#22c55e" stopOpacity={0}/>
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#222222" />
-                          <XAxis dataKey="month" stroke="#777777" style={{ fontSize: '10px', fontFamily: 'monospace' }} />
-                          <YAxis stroke="#777777" style={{ fontSize: '10px', fontFamily: 'monospace' }} />
-                          <Tooltip 
-                            contentStyle={{ backgroundColor: '#0c0c0c', borderColor: '#222222', color: '#fff', fontSize: '11px', fontFamily: 'monospace' }}
-                          />
-                          <Legend wrapperStyle={{ fontSize: '10px', fontFamily: 'monospace', paddingTop: '10px' }} />
-                          <Area type="monotone" dataKey="revenue" name="Receita Bruta" stroke="#ffffff" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenue)" />
-                          <Area type="monotone" dataKey="margin" name="Margem de Lucro" stroke="#22c55e" strokeWidth={1.5} fillOpacity={1} fill="url(#colorMargin)" />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-
-                  {/* Chart 2: Services by Category */}
-                  <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4">
-                    <div className="text-left">
-                      <h3 className="text-xs font-mono font-black uppercase tracking-wider text-white">
-                        Operational Capacity by Engineering Domain
-                      </h3>
-                      <p className="text-[10px] text-[#777777] font-mono">Live pipelines mapped by technical specialty</p>
-                    </div>
-
-                    <div className="h-64 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                          data={servicesByCategoryData}
-                          margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                        >
-                          <CartesianGrid strokeDasharray="3 3" stroke="#222222" />
-                          <XAxis dataKey="name" stroke="#777777" style={{ fontSize: '10px', fontFamily: 'monospace' }} />
-                          <YAxis stroke="#777777" style={{ fontSize: '10px', fontFamily: 'monospace' }} allowDecimals={false} />
-                          <Tooltip 
-                            contentStyle={{ backgroundColor: '#0c0c0c', borderColor: '#222222', color: '#fff', fontSize: '11px', fontFamily: 'monospace' }}
-                          />
-                          <Bar dataKey="value" name="Atendimentos Ativos" fill="#ffffff" radius={[4, 4, 0, 0]}>
-                            {servicesByCategoryData.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#ffffff' : '#777777'} />
-                            ))}
-                          </Bar>
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-
-                </div>
-
-                {/* Interactive Telemetry Grid */}
-                <div className="space-y-4">
-                  <div className="text-left">
-                    <h3 className="text-xs font-mono font-black uppercase tracking-wider text-white flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-                      Sinais de Telemetria Interativa
-                    </h3>
-                    <p className="text-[10px] text-[#777777] font-mono">Passe o mouse sobre os painéis para obter feedback e varredura analítica ativa</p>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <AnimatedCard>
-                      <CardVisual>
-                        <Visual3 
-                          mainColor="#ffffff" 
-                          secondaryColor="#a3a3a3" 
-                          badge1Text="+15.2% Estabilidade" 
-                          badge2Text="99.8% Precisão"
-                          tooltipTitle="Osciloscópio & Calibrador"
-                          tooltipDesc="Monitoramento em tempo real de flutuações de sinal micro-eletrônico."
-                        />
-                      </CardVisual>
-                      <CardBody>
-                        <CardTitle>Calibração Eletrônica</CardTitle>
-                        <CardDescription>Rastreabilidade Inmetro em RF, tensão e capacitância</CardDescription>
-                      </CardBody>
-                    </AnimatedCard>
-
-                    <AnimatedCard>
-                      <CardVisual>
-                        <Visual3 
-                          mainColor="#e5e5e5" 
-                          secondaryColor="#737373" 
-                          badge1Text="+18.7% Rigidez" 
-                          badge2Text="0.01mm Tolerância"
-                          tooltipTitle="Geometria CAD 3D"
-                          tooltipDesc="Varredura poligonal e modelagem de peças complexas CAD."
-                        />
-                      </CardVisual>
-                      <CardBody>
-                        <CardTitle>Modelagem & Impressão 3D</CardTitle>
-                        <CardDescription>Prototipagem de alta fidelidade em resina e PLA</CardDescription>
-                      </CardBody>
-                    </AnimatedCard>
-
-                    <AnimatedCard>
-                      <CardVisual>
-                        <Visual3 
-                          mainColor="#d4d4d8" 
-                          secondaryColor="#52525b" 
-                          badge1Text="-45ms Latência" 
-                          badge2Text="100% SLA"
-                          tooltipTitle="Sincronização PLC"
-                          tooltipDesc="Análise de barramento e barreiras de segurança de rede."
-                        />
-                      </CardVisual>
-                      <CardBody>
-                        <CardTitle>Automação Industrial</CardTitle>
-                        <CardDescription>Integração de hardware, PLC e instrumentação robusta</CardDescription>
-                      </CardBody>
-                    </AnimatedCard>
-                  </div>
-                </div>
-
-                {/* Sub-Telemetry Health */}
-                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-mono text-green-400 font-bold uppercase flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                      INTELLIGENT TELEMETRY SYSTEM ACTIVE
-                    </span>
-                    <p className="text-xs text-[#777777] font-sans">
-                      All systems operating within acceptable temperature profiles. Automated calibration sweeps completed.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => triggerToast('Automated system recalibration triggered on cluster.')}
-                    className="border border-white/10 hover:bg-white/5 text-white font-mono text-[10px] font-bold uppercase px-4 py-2.5 rounded-xl transition-all cursor-pointer"
-                  >
-                    Recalibrate Channels
-                  </button>
                 </div>
 
               </div>
             )}
 
-            {/* ==================== SUB-TAB: CLIENTS ==================== */}
-            {adminSubTab === 'clients' && (
-              <div className="space-y-6">
-                
-                {/* Search & Action bar */}
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  
-                  {/* Left: search filters */}
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative w-64">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777777]" size={12} />
-                      <input 
-                        type="text" 
-                        value={clientSearchTerm}
-                        onChange={(e) => setClientSearchTerm(e.target.value)}
-                        placeholder="Search clients..."
-                        className="w-full bg-[#111111] text-xs text-white border border-white/5 rounded-xl pl-9 pr-3 py-2 focus:border-white/20 focus:outline-none font-mono"
-                      />
-                    </div>
+            {/* ====================================================
+            TAB 4: 'files' (Blueprints & Files Cabinet)
+            ==================================================== */}
+            {activeTab === 'files' && (
+              <div className="p-6 md:p-8 space-y-6 flex flex-col grow text-left">
 
-                    <select
-                      value={clientStatusFilter}
-                      onChange={(e) => setClientStatusFilter(e.target.value as any)}
-                      className="bg-[#111111] text-[10px] text-[#777777] focus:text-white border border-white/5 rounded-xl px-3 py-2 focus:outline-none font-mono uppercase cursor-pointer"
+                {/* Main Card Wrapper */}
+                <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-6 sm:p-8 rounded-2xl flex flex-col text-left relative overflow-hidden">
+
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-900/40">
+                    <div className="space-y-0.5">
+                      <h1 className="text-3xl font-display text-white tracking-tight leading-none uppercase">Arquivos</h1>
+                      <p className="text-xs text-neutral-500 font-sans font-medium">Gerencie documentos e mídias</p>
+                    </div>
+                    <button
+                      onClick={() => setShowUploadModal(true)}
+                      className="bg-white text-black font-sans font-bold text-[11px] px-4 py-2.5 rounded-xl uppercase tracking-wider flex items-center gap-1 hover:bg-neutral-200 transition-all cursor-pointer shadow-md"
                     >
-                      <option value="all">All States</option>
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
-                    </select>
+                      <Plus size={13} strokeWidth={3} />
+                      <span>Upload</span>
+                    </button>
                   </div>
 
-                  {/* Right: Add client toggle */}
-                  <button
-                    type="button"
-                    onClick={() => setShowAddClientForm(!showAddClientForm)}
-                    className="bg-white hover:bg-neutral-200 text-black px-4 py-2 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-lg"
-                  >
-                    {showAddClientForm ? <X size={13} /> : <Plus size={13} />}
-                    {showAddClientForm ? 'Close Register' : 'Register Client'}
-                  </button>
+                  {/* Search & filters row */}
+                  <div className="flex flex-col sm:flex-row gap-3 mt-6">
+                    {/* Search Input */}
+                    <div className="relative flex-1">
+                      <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
+                      <input
+                        type="text"
+                        placeholder="Buscar arquivos..."
+                        value={fileSearchQuery}
+                        onChange={(e) => setFileSearchQuery(e.target.value)}
+                        className="w-full bg-[#121214] border border-neutral-800 text-xs text-white pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-neutral-700 font-sans"
+                      />
+                    </div>
+                    {/* Format Filter Dropdown */}
+                    <div className="relative w-full sm:w-44">
+                      <select
+                        value={fileTypeFilter}
+                        onChange={(e) => setFileTypeFilter(e.target.value)}
+                        className="w-full bg-[#121214] border border-neutral-800 text-xs text-white px-4 py-3 rounded-xl appearance-none focus:outline-none focus:border-neutral-700 font-sans font-medium"
+                      >
+                        <option value="Todos">Todos</option>
+                        <option value="PDF">PDF</option>
+                        <option value="JPG">JPG / Imagens</option>
+                        <option value="DWG">DWG</option>
+                        <option value="XLSX">XLSX / Planilhas</option>
+                      </select>
+                      <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
+                    </div>
+                  </div>
+
+                  {/* Files Stack */}
+                  <div className="space-y-3 mt-6">
+                    {allFiles
+                      .filter(file => {
+                        const matchesSearch = file.name.toLowerCase().includes(fileSearchQuery.toLowerCase());
+                        let matchesType = true;
+                        if (fileTypeFilter !== 'Todos') {
+                          if (fileTypeFilter === 'JPG') {
+                            matchesType = ['JPG', 'PNG', 'JPEG', 'WEBP', 'GIF', 'IMAGE'].includes(file.type.toUpperCase());
+                          } else {
+                            matchesType = file.type.toUpperCase() === fileTypeFilter.toUpperCase();
+                          }
+                        }
+                        return matchesSearch && matchesType;
+                      })
+                      .map((file, idx) => {
+                        return (
+                          <div key={idx} className="bg-[#121214]/60 border border-neutral-900/60 p-4 rounded-xl flex items-center justify-between hover:border-neutral-800/80 transition-all">
+                            <div className="flex items-center gap-3">
+                              {/* File Icon Card */}
+                              <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-[10px] uppercase border border-current/15 ${file.iconColor}`}>
+                                {file.type}
+                              </div>
+                              <div className="flex flex-col text-left">
+                                <span className="text-sm font-sans font-semibold text-white leading-tight">{file.name}</span>
+                                <span className="text-xs font-sans text-neutral-500 mt-1">
+                                  {file.type} • {file.size} • {file.date} {file.orderId ? `• OS #${file.orderId}` : ''}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                              {/* Download button */}
+                              <button
+                                onClick={() => triggerToast(`Download de "${file.name}" iniciado.`)}
+                                className="p-2 hover:text-white text-neutral-400 hover:bg-white/5 rounded-xl transition-all cursor-pointer"
+                                title="Download"
+                              >
+                                <Download size={15} />
+                              </button>
+
+                              {/* Options dots menu / Delete */}
+                              <button
+                                onClick={() => handleDeleteFile(file.name, file.orderId)}
+                                className="p-2 hover:text-red-400 text-neutral-500 hover:bg-white/5 rounded-xl transition-all cursor-pointer"
+                                title="Excluir"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                    {allFiles.filter(file => {
+                      const matchesSearch = file.name.toLowerCase().includes(fileSearchQuery.toLowerCase());
+                      let matchesType = true;
+                      if (fileTypeFilter !== 'Todos') {
+                        if (fileTypeFilter === 'JPG') {
+                          matchesType = ['JPG', 'PNG', 'JPEG', 'WEBP', 'GIF', 'IMAGE'].includes(file.type.toUpperCase());
+                        } else {
+                          matchesType = file.type.toUpperCase() === fileTypeFilter.toUpperCase();
+                        }
+                      }
+                      return matchesSearch && matchesType;
+                    }).length === 0 && (
+                        <div className="text-center py-8 text-neutral-500 font-sans text-xs">
+                          Nenhum arquivo encontrado correspondente aos filtros.
+                        </div>
+                      )}
+                  </div>
+
+                  {/* Bottom Curve Centered Infinity Accent */}
+                  <div className="flex justify-center pt-8 pb-2 border-t border-neutral-900/40 mt-8">
+                    <div className="relative flex items-center justify-center">
+                      <div className="absolute inset-0 bg-white/2 rounded-full blur-md animate-pulse"></div>
+                      <div className="w-12 h-12 rounded-full border border-neutral-800 bg-neutral-950 flex items-center justify-center text-neutral-400 shadow-xl shadow-black/90 z-10 hover:border-neutral-700 hover:text-white transition-all duration-300 cursor-pointer">
+                        <Infinity size={20} />
+                      </div>
+                    </div>
+                  </div>
 
                 </div>
 
-                {/* Client Addition Form */}
+                {/* Branding Section Below */}
+                <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-8 sm:p-12 rounded-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 text-left">
+                  <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/20 to-transparent pointer-events-none"></div>
+                  <div className="flex flex-col sm:flex-row items-center gap-6 z-10">
+                    <div className="flex flex-col items-center sm:items-start">
+                      <span className="font-display font-black text-4xl italic tracking-tighter text-white uppercase select-none">Ø</span>
+                      <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 font-bold leading-none -mt-1 block">SERVICES</span>
+                    </div>
+                    <div className="hidden sm:block h-10 w-px bg-neutral-800"></div>
+                    <p className="text-sm font-sans font-medium text-neutral-400 tracking-wider text-center sm:text-left max-w-sm uppercase leading-relaxed">
+                      SISTEMA INTELIGENTE PARA GESTÃO DE SERVIÇOS TÉCNICOS
+                    </p>
+                  </div>
+                  <div className="text-[9px] font-mono uppercase tracking-widest text-neutral-600 font-bold bg-[#121214] border border-neutral-900/40 px-3.5 py-1.5 rounded-full">
+                    ADMIN SECURE PLATFORM
+                  </div>
+                </div>
+
+                {/* Upload File Modal */}
+                <AnimatePresence>
+                  {showUploadModal && (
+                    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        className="relative w-full max-w-md bg-[#0a0a0a] border border-neutral-900 rounded-2xl overflow-hidden shadow-2xl p-6 text-left"
+                      >
+                        <div className="flex justify-between items-center pb-4 border-b border-neutral-900">
+                          <h3 className="text-base font-display font-bold uppercase tracking-wider text-white">Transmitir Arquivo</h3>
+                          <button
+                            onClick={() => {
+                              setShowUploadModal(false);
+                              setFileToUpload(null);
+                              setCustomFileName('');
+                            }}
+                            className="text-neutral-500 hover:text-white transition-colors cursor-pointer"
+                          >
+                            <X size={18} />
+                          </button>
+                        </div>
+
+                        <form onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!fileToUpload) {
+                            alert('Por favor, selecione um arquivo.');
+                            return;
+                          }
+                          if (!selectedOSIdForUpload) {
+                            alert('Por favor, selecione uma Ordem de Serviço para associar o arquivo.');
+                            return;
+                          }
+                          await handleUploadFileToOS();
+                          setShowUploadModal(false);
+                        }} className="space-y-4 mt-4">
+
+                          <div className="space-y-1.5">
+                            <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Associar Ordem de Serviço</label>
+                            <select
+                              required
+                              value={selectedOSIdForUpload}
+                              onChange={(e) => setSelectedOSIdForUpload(e.target.value)}
+                              className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white focus:outline-none focus:border-neutral-700 font-sans font-medium"
+                            >
+                              <option value="">-- SELECIONAR OS --</option>
+                              {orders.map(o => (
+                                <option key={o.id} value={o.id}>
+                                  OS #{o.id} - {o.project} ({o.client})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Arquivo</label>
+                            <div className="relative bg-neutral-900 border border-neutral-800 hover:border-neutral-700 transition-all rounded-xl flex items-center justify-between px-4 py-3 cursor-pointer group">
+                              <input
+                                type="file"
+                                required
+                                onChange={handleSelectFileToUpload}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                              />
+                              <span className="text-xs text-neutral-400 font-sans truncate max-w-[240px]">
+                                {fileToUpload ? fileToUpload.name : 'Escolher arquivo...'}
+                              </span>
+                              <FileText size={16} className="text-neutral-500 group-hover:text-white transition-colors" />
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Nome Personalizado (Opcional)</label>
+                            <input
+                              type="text"
+                              value={customFileName}
+                              onChange={(e) => setCustomFileName(e.target.value)}
+                              className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
+                              placeholder="Ex: Manual Inversor 5kW.pdf"
+                            />
+                          </div>
+
+                          <div className="flex gap-3 pt-4 border-t border-neutral-900">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowUploadModal(false);
+                                setFileToUpload(null);
+                                setCustomFileName('');
+                              }}
+                              className="flex-1 bg-neutral-900 hover:bg-neutral-800 text-white transition-all py-3 rounded-xl text-xs font-mono font-semibold uppercase tracking-wider cursor-pointer text-center"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={isUploadingFile || !fileToUpload || !selectedOSIdForUpload}
+                              className="flex-1 bg-white text-black hover:bg-neutral-200 disabled:opacity-30 transition-all py-3 rounded-xl text-xs font-mono font-black uppercase tracking-widest cursor-pointer text-center"
+                            >
+                              {isUploadingFile ? 'Transmitindo...' : 'Transmitir'}
+                            </button>
+                          </div>
+                        </form>
+                      </motion.div>
+                    </div>
+                  )}
+                </AnimatePresence>
+
+              </div>
+            )}
+
+            {/* ====================================================
+            TAB 5: 'estoque' (Inventory & Spare Parts)
+            ==================================================== */}
+            {activeTab === 'estoque' && (
+              <div className="p-8 md:p-12 space-y-8 flex flex-col grow text-left">
+
+                <div className="flex justify-between items-center border-b border-white/5 pb-4">
+                  <div className="space-y-1">
+                    <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">ÍNDICE DO ALMOXARIFADO</span>
+                    <h2 className="text-lg md:text-xl font-mono font-black text-white uppercase tracking-tight">Peças de Reposição & Inventário</h2>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setNewInventoryItem({
+                        name: '',
+                        category: 'Telas',
+                        qty: 0,
+                        minQty: 5,
+                        location: 'Gave-01',
+                        price: 'Sob Consulta'
+                      });
+                      setShowNewInventoryModal(true);
+                    }}
+                    className="bg-white text-black hover:bg-neutral-200 font-mono text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus size={14} /> Adicionar Item
+                  </button>
+                </div>
+
+                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl text-left space-y-4">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-white/5 text-[#777777] font-mono text-[9px] uppercase tracking-wider">
+                          <th className="py-3 font-semibold">Cód. Peça</th>
+                          <th className="py-3 font-semibold">Designação do Componente</th>
+                          <th className="py-3 font-semibold">Categoria</th>
+                          <th className="py-3 font-semibold text-center">Em Estoque</th>
+                          <th className="py-3 font-semibold text-center">Alerta Mín.</th>
+                          <th className="py-3 font-semibold">Localização / Baia</th>
+                          <th className="py-3 font-semibold text-right">Status</th>
+                          <th className="py-3 font-semibold text-right">Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5 font-mono text-xs">
+                        {stockItems.map((item) => {
+                          const statusText = item.statusOverride || (item.qty < item.minQty ? 'FALTA' : 'FULL');
+                          const isLow = statusText === 'FALTA';
+                          return (
+                            <tr key={item.id} className="hover:bg-white/2 transition-colors">
+                              <td className="py-4 text-[#777777]">#{item.id}</td>
+                              <td className="py-4 text-white font-sans font-bold">{item.name}</td>
+                              <td className="py-4 text-[#777777]">{item.category}</td>
+
+                              {/* In Stock Qty with rapid adjust controls */}
+                              <td className="py-4 text-center text-white font-bold">
+                                <div className="flex items-center justify-center gap-1.5">
+                                  <button
+                                    onClick={() => handleAdjustQty(item, -1)}
+                                    className="p-1 bg-[#161618] border border-neutral-800 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded transition-colors cursor-pointer"
+                                    title="Retirar 1 do estoque"
+                                  >
+                                    <Minus size={10} />
+                                  </button>
+                                  <span className="min-w-[40px] text-center text-white font-bold">{item.qty} un</span>
+                                  <button
+                                    onClick={() => handleAdjustQty(item, 1)}
+                                    className="p-1 bg-[#161618] border border-neutral-800 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded transition-colors cursor-pointer"
+                                    title="Adicionar 1 ao estoque"
+                                  >
+                                    <Plus size={10} />
+                                  </button>
+                                </div>
+                              </td>
+
+                              <td className="py-4 text-center text-[#777777]">{item.minQty} un</td>
+                              <td className="py-4 text-[#777777]">{item.location}</td>
+                              <td className="py-4 text-right">
+                                <button
+                                  onClick={() => handleToggleStatusOverride(item)}
+                                  title="Clique para alternar status (FULL / FALTA)"
+                                  className={`text-[8px] font-bold px-2 py-0.5 rounded border font-mono select-none transition-all duration-200 cursor-pointer hover:scale-[1.05] active:scale-[0.95] ${isLow
+                                      ? 'bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20'
+                                      : 'bg-green-500/10 text-green-400 border-green-500/20 hover:bg-green-500/20'
+                                    }`}
+                                >
+                                  {statusText}
+                                </button>
+                              </td>
+
+                              {/* Ações Column */}
+                              <td className="py-4 text-right">
+                                <div className="flex items-center justify-end gap-1.5 font-sans">
+                                  <button
+                                    onClick={() => {
+                                      setEditingInventoryItem(item);
+                                      setShowEditInventoryModal(true);
+                                    }}
+                                    className="p-1.5 bg-[#161618] border border-neutral-850 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                                    title="Editar item"
+                                  >
+                                    <Edit size={11} />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteInventoryItem(item.id, item.name)}
+                                    className="p-1.5 bg-rose-950/20 border border-rose-900/30 hover:bg-rose-500 hover:text-white rounded-lg transition-colors cursor-pointer"
+                                    title="Excluir item"
+                                  >
+                                    <Trash2 size={11} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+            {/* ====================================================
+            TAB 6: 'financeiro' (Financial summary)
+            ==================================================== */}
+            {activeTab === 'financeiro' && (
+              <div className="p-8 md:p-12 space-y-8 flex flex-col grow text-left">
+
+                <div className="border-b border-white/5 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div>
+                    <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">COMPLIANCE REVIEW</span>
+                    <h2 className="text-lg md:text-xl font-mono font-black text-white uppercase tracking-tight">Financial Audit & Accounting</h2>
+                  </div>
+                </div>
+
+                {/* Sub-tab Navigation */}
+                <div className="flex gap-6 border-b border-white/5 pb-2">
+                  <button
+                    type="button"
+                    onClick={() => setFinanceSubTab('geral')}
+                    className={`pb-2 px-1 text-xs font-mono uppercase tracking-wider font-bold border-b-2 transition-all cursor-pointer ${financeSubTab === 'geral'
+                        ? 'border-purple-500 text-white'
+                        : 'border-transparent text-neutral-500 hover:text-neutral-300'
+                      }`}
+                  >
+                    Auditoria Geral
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFinanceSubTab('local')}
+                    className={`pb-2 px-1 text-xs font-mono uppercase tracking-wider font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2 ${financeSubTab === 'local'
+                        ? 'border-purple-500 text-white'
+                        : 'border-transparent text-neutral-500 hover:text-neutral-300'
+                      }`}
+                  >
+                    Pagamentos Locais
+                    {orders.filter(o => o.paymentMethod === 'local' && o.localPaymentStatus !== 'completed').length > 0 && (
+                      <span className="bg-amber-500 text-black text-[9px] font-sans font-black px-1.5 py-0.5 rounded-full">
+                        {orders.filter(o => o.paymentMethod === 'local' && o.localPaymentStatus !== 'completed').length}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                {financeSubTab === 'geral' ? (() => {
+                  const totalApprovedBudgets = orders.reduce((acc, o) => acc + (Number(o.budgetValue) || 0), 0);
+                  const dynamicRevenue = totalApprovedBudgets;
+                  const precisionServices = Math.round(dynamicRevenue * 0.79);
+                  const partsDistribution = Math.round(dynamicRevenue * 0.17);
+                  const ancillaryLogistics = dynamicRevenue - precisionServices - partsDistribution;
+
+                  const dynamicExpenditure = Math.round(dynamicRevenue * 0.346);
+                  const componentAcquisition = Math.round(dynamicExpenditure * 0.573);
+                  const nodeInfrastructure = Math.round(dynamicExpenditure * 0.203);
+                  const specialistPayroll = dynamicExpenditure - componentAcquisition - nodeInfrastructure;
+
+                  return (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                      {/* Receipts Card */}
+                      <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-col justify-between space-y-6">
+                        <div className="space-y-1">
+                          <h3 className="text-xs font-mono font-bold uppercase text-white">REVENUE INVOICES</h3>
+                          <div className="h-px bg-white/10 w-full mt-2"></div>
+                        </div>
+                        <div className="space-y-3 font-mono text-xs">
+                          <div className="flex justify-between items-center text-[#777777]">
+                            <span>Precision Services</span>
+                            <span className="text-white">R$ {precisionServices.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                          </div>
+                          <div className="flex justify-between items-center text-[#777777]">
+                            <span>Parts Distribution</span>
+                            <span className="text-white">R$ {partsDistribution.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                          </div>
+                          <div className="flex justify-between items-center text-[#777777]">
+                            <span>Ancillary Logistics</span>
+                            <span className="text-white">R$ {ancillaryLogistics.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                          </div>
+                        </div>
+                        <div className="flex justify-between items-baseline pt-4 border-t border-white/5 font-mono">
+                          <span className="text-[10px] text-[#777777] uppercase">TOTAL ACCOUNT</span>
+                          <span className="text-xl font-black text-white">R$ {dynamicRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                      </div>
+
+                      {/* Expenditure Card */}
+                      <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-col justify-between space-y-6">
+                        <div className="space-y-1">
+                          <h3 className="text-xs font-mono font-bold uppercase text-white">OPERATING COSTS</h3>
+                          <div className="h-px bg-white/10 w-full mt-2"></div>
+                        </div>
+                        <div className="space-y-3 font-mono text-xs">
+                          <div className="flex justify-between items-center text-[#777777]">
+                            <span>Component Acquisition</span>
+                            <span className="text-white">R$ {componentAcquisition.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                          </div>
+                          <div className="flex justify-between items-center text-[#777777]">
+                            <span>Node Infrastructure</span>
+                            <span className="text-white">R$ {nodeInfrastructure.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                          </div>
+                          <div className="flex justify-between items-center text-[#777777]">
+                            <span>Specialist Payroll</span>
+                            <span className="text-white">R$ {specialistPayroll.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                          </div>
+                        </div>
+                        <div className="flex justify-between items-baseline pt-4 border-t border-white/5 font-mono">
+                          <span className="text-[10px] text-[#777777] uppercase">TOTAL EXPENDITURE</span>
+                          <span className="text-xl font-black text-white">R$ {dynamicExpenditure.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                      </div>
+
+                    </div>
+                  );
+                })() : (
+                  <LocalPaymentsDashboard orders={orders} />
+                )}
+
+              </div>
+            )}
+
+            {/* ====================================================
+            TAB 7: 'configuracoes' (System Profile Options - Image 9)
+            ==================================================== */}
+            {activeTab === 'configuracoes' && (
+              <div className="p-8 md:p-12 space-y-8 flex flex-col grow">
+
+                {/* Title */}
+                <div className="text-left space-y-1 border-b border-white/5 pb-4">
+                  <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">ARQUITETURA DE IDENTIDADE</span>
+                  <h2 className="text-lg md:text-xl font-mono font-black tracking-tight text-white uppercase">
+                    PERFIL DO SISTEMA
+                  </h2>
+                  <p className="text-xs text-[#777777] font-sans">
+                    Gerencie os detalhes técnicos da conta, protocolos de segurança e preferências gerais para o seu ambiente operacional.
+                  </p>
+                </div>
+
+                {/* Profile Overview (OP-774A) */}
+                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-col md:flex-row justify-between gap-6 text-left">
+                  <div className="flex items-start gap-4">
+                    <img
+                      src={user?.avatar || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E"}
+                      alt={user?.name || "OP-774A"}
+                      className="w-14 h-14 rounded-xl border border-white/10 object-cover"
+                    />
+                    <div className="space-y-1 font-mono">
+                      <h3 className="text-white font-black uppercase text-sm">{user?.name || 'OP-774A'} [Verificado]</h3>
+                      <p className="text-xs text-[#777777]">Liberação de Função: ACESSO DE SEGURANÇA NÍVEL 4</p>
+                      <p className="text-[10px] text-[#777777]/80">Arquitetura do Nó Primário: GX-N-EAST-01</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 font-mono text-xs border-t md:border-t-0 md:border-l border-white/5 pt-4 md:pt-0 md:pl-6">
+                    <div>
+                      <span className="text-[#777777] block uppercase text-[9px]">STATUS DO SLA</span>
+                      <span className="text-white font-bold block mt-0.5">NOMINAL (99.99%)</span>
+                    </div>
+                    <div>
+                      <span className="text-[#777777] block uppercase text-[9px]">ÚLTIMO DISPACHO</span>
+                      <span className="text-white font-bold block mt-0.5">HÁ 38 MINUTOS</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Premium Interactive Bento Dashboard Showcase */}
+                <div className="w-full">
+                  <div className="text-left mb-4 space-y-1">
+                    <span className="text-[9px] font-mono uppercase tracking-widest text-neutral-500 block">PRÉ-VISUALIZAÇÃO EXCLUSIVA DA INTERFACE</span>
+                    <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider">
+                      Painel Bento Interativo
+                    </h3>
+                    <p className="text-[10px] text-neutral-500 font-sans">
+                      Interaja com o novo componente premium de grade projetado para rastreamento técnico avançado e sincronização da equipe.
+                    </p>
+                  </div>
+                  <BentoCard />
+                </div>
+
+                {/* Config Panels Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
+
+                  {/* Security & Token */}
+                  <div className="space-y-6">
+
+                    {/* Security Box */}
+                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4">
+                      <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider border-b border-white/5 pb-2">
+                        Protocolos de Segurança
+                      </h3>
+
+                      <div className="space-y-4 font-mono text-xs">
+
+                        {/* Toggle MFA */}
+                        <div className="flex justify-between items-center">
+                          <div className="text-left">
+                            <span className="text-white font-bold block">Autenticação de Dois Fatores</span>
+                            <span className="text-[9px] text-[#777777] block mt-0.5">Exige token de segurança ao fazer login.</span>
+                          </div>
+                          <button
+                            onClick={() => {
+                              setTwoFactorAuth(!twoFactorAuth);
+                              triggerToast(`Protocolo MFA ${!twoFactorAuth ? 'Ativado' : 'Suspenso'}`);
+                            }}
+                            className={`text-[9px] uppercase px-3 py-1.5 rounded-lg border font-bold ${twoFactorAuth ? 'bg-white text-black border-white' : 'border-white/10 text-[#777777] hover:text-white'
+                              }`}
+                          >
+                            {twoFactorAuth ? 'Ativado' : 'Desativado'}
+                          </button>
+                        </div>
+
+                        {/* Manage Keys */}
+                        <div className="flex justify-between items-center border-t border-white/5 pt-3">
+                          <div className="text-left">
+                            <span className="text-white font-bold block">Chaves PGP/RSA</span>
+                            <span className="text-[9px] text-[#777777] block mt-0.5">Gerencie os registros de chaves públicas do nó.</span>
+                          </div>
+                          <button
+                            onClick={() => triggerToast('Rotacionando chaves PGP/RSA. Sincronizando cluster.')}
+                            className="text-[9px] uppercase px-3 py-1.5 rounded-lg border border-white/10 text-[#777777] hover:text-white hover:bg-white/5"
+                          >
+                            Gerenciar Chaves
+                          </button>
+                        </div>
+
+                        {/* Active Session revoke */}
+                        <div className="flex justify-between items-center border-t border-white/5 pt-3">
+                          <div className="text-left">
+                            <span className="text-white font-bold block">Sessões Ativas</span>
+                            <span className="text-[9px] text-[#777777] block mt-0.5">Gerencie as sessões ativas do navegador.</span>
+                          </div>
+                          <button
+                            onClick={() => triggerToast('Todas as outras sessões foram revogadas.')}
+                            className="text-[9px] uppercase px-3 py-1.5 rounded-lg border border-red-500/20 text-red-400 hover:bg-red-500/10 font-bold"
+                          >
+                            Revogar Todas
+                          </button>
+                        </div>
+
+                      </div>
+                    </div>
+
+                    {/* API Token Box */}
+                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4 font-mono text-xs">
+                      <h3 className="text-xs font-black uppercase text-white tracking-wider border-b border-white/5 pb-2">
+                        Integrações & Tokens de API
+                      </h3>
+
+                      <div className="space-y-4">
+                        <div className="text-left">
+                          <span className="text-[#777777] text-[10px] block uppercase">Token de Produção Ativo</span>
+                          <div className="flex gap-2 items-center mt-1.5">
+                            <input
+                              type={showApiToken ? "text" : "password"}
+                              value="gx_live_tok_99182x7a99a"
+                              readOnly
+                              className="flex-grow bg-[#050505] border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-[11px]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText('gx_live_tok_99182x7a99a');
+                                triggerToast('Token de API de Produção copiado para a área de transferência.');
+                              }}
+                              className="bg-white text-black text-[10px] px-3 py-2 rounded-lg font-bold uppercase"
+                            >
+                              Copiar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowApiToken(!showApiToken)}
+                              className="border border-white/10 hover:bg-white/5 text-white text-[10px] px-2.5 py-2 rounded-lg"
+                            >
+                              {showApiToken ? 'Ocultar' : 'Exibir'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  {/* Preferences & Telemetry */}
+                  <div className="space-y-6">
+
+                    {/* Settings Card */}
+                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-5">
+                      <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider border-b border-white/5 pb-2">
+                        Preferências do Sistema
+                      </h3>
+
+                      {/* Scaling */}
+                      <div className="space-y-2">
+                        <span className="text-white font-mono font-bold text-xs block">Dimensionamento da Interface</span>
+                        <div className="grid grid-cols-3 gap-2.5 font-mono text-[10px]">
+                          {['compacto', 'padrão', 'avançado'].map((scale) => (
+                            <button
+                              key={scale}
+                              type="button"
+                              onClick={() => {
+                                const scaleKey = scale === 'compacto' ? 'compact' : scale === 'padrão' ? 'standard' : 'enhanced';
+                                setInterfaceScaling(scaleKey as any);
+                                triggerToast(`Dimensionamento da interface ajustado para ${scale.toUpperCase()}`);
+                              }}
+                              className={`py-2 rounded-lg uppercase border text-center font-bold cursor-pointer ${(interfaceScaling === 'compact' && scale === 'compacto') ||
+                                  (interfaceScaling === 'standard' && scale === 'padrão') ||
+                                  (interfaceScaling === 'enhanced' && scale === 'avançado')
+                                  ? 'bg-white text-black border-white'
+                                  : 'border-white/10 text-[#777777] hover:text-white hover:bg-white/5'
+                                }`}
+                            >
+                              {scale}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Logging options */}
+                      <div className="space-y-2 border-t border-white/5 pt-4">
+                        <span className="text-white font-mono font-bold text-xs block">Roteamento de Alertas Técnicos</span>
+                        <div className="space-y-2.5 font-mono text-xs">
+
+                          <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={routingAlerts.critical}
+                              onChange={(e) => setRoutingAlerts({ ...routingAlerts, critical: e.target.checked })}
+                              className="rounded border-white/10 bg-[#050505] text-white focus:ring-0"
+                            />
+                            <span className={routingAlerts.critical ? 'text-white' : 'text-[#777777]'}>Apenas Alertas Críticos do Sistema</span>
+                          </label>
+
+                          <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={routingAlerts.status}
+                              onChange={(e) => setRoutingAlerts({ ...routingAlerts, status: e.target.checked })}
+                              className="rounded border-white/10 bg-[#050505] text-white focus:ring-0"
+                            />
+                            <span className={routingAlerts.status ? 'text-white' : 'text-[#777777]'}>Status de Implantação de Projetos</span>
+                          </label>
+
+                          <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={routingAlerts.audit}
+                              onChange={(e) => setRoutingAlerts({ ...routingAlerts, audit: e.target.checked })}
+                              className="rounded border-white/10 bg-[#050505] text-white focus:ring-0"
+                            />
+                            <span className={routingAlerts.audit ? 'text-white' : 'text-[#777777]'}>Logs de Auditoria de Rotina</span>
+                          </label>
+
+                        </div>
+                      </div>
+
+                      {/* Telemetry */}
+                      <div className="space-y-2 border-t border-white/5 pt-4 font-mono text-xs text-left">
+                        <span className="text-white font-bold block">Parâmetros de Telemetria</span>
+                        <p className="text-[10px] text-[#777777] leading-relaxed">
+                          Compartilhe logs de erro operacionais anônimos para otimizar as taxas de desempenho do compilador em nosso cluster principal.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTelemetryOptIn(!telemetryOptIn);
+                            triggerToast(`Logs de telemetria anônimos ${!telemetryOptIn ? 'ativados' : 'desativados'}`);
+                          }}
+                          className={`px-4 py-2 mt-2 rounded-lg border font-bold uppercase text-[10px] ${telemetryOptIn ? 'border-red-500/20 text-red-400 hover:bg-red-500/5' : 'bg-white text-black border-white'
+                            }`}
+                        >
+                          {telemetryOptIn ? 'Desativar Telemetria' : 'Ativar Telemetria'}
+                        </button>
+                      </div>
+
+                    </div>
+                  </div>
+
+                </div>
+
+              </div>
+            )}
+
+            {/* ====================================================
+            TAB 10: 'clients' (Clientes)
+            ==================================================== */}
+            {activeTab === 'clients' && (
+              <div className="p-6 md:p-8 space-y-6 flex flex-col grow text-left">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-900/40">
+                  <div className="space-y-0.5">
+                    <h1 className="text-xl font-bold text-white tracking-tight font-sans">Clientes</h1>
+                    <p className="text-xs text-neutral-500 font-sans font-medium">Controle de parceiros e carteira de clientes</p>
+                  </div>
+
+                  <div className="flex items-center gap-3 self-end sm:self-auto">
+                    <div className="relative w-64">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" size={13} />
+                      <input
+                        type="text"
+                        value={clientSearchTerm}
+                        onChange={(e) => setClientSearchTerm(e.target.value)}
+                        placeholder="Buscar clientes..."
+                        className="w-full bg-[#0b0b0d] text-xs text-white border border-neutral-800/40 rounded-xl pl-9 pr-3 py-2 focus:border-neutral-700 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      onClick={() => setShowAddClientForm(!showAddClientForm)}
+                      className="bg-white hover:bg-neutral-200 text-black px-4 py-2 rounded-xl font-sans text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
+                    >
+                      <Plus size={13} /> Novo Cliente
+                    </button>
+                  </div>
+                </div>
+
+                {/* Add Client Form */}
                 <AnimatePresence>
                   {showAddClientForm && (
                     <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="bg-[#111111] border border-white/10 rounded-2xl p-6 overflow-hidden text-xs"
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="bg-[#0b0b0d]/95 border border-neutral-900/60 p-6 rounded-2xl animate-fade-in"
                     >
-                      <h3 className="font-mono text-xs font-black uppercase text-white mb-4 border-b border-white/5 pb-2">
-                        Register Client Peer (Firestore Connection)
-                      </h3>
-
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">Adicionar Novo Perfil de Cliente</h3>
                       <form onSubmit={handleAddClient} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        
                         <div>
-                          <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">Full Name / Alias</label>
-                          <input 
-                            type="text" 
-                            required
+                          <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">Nome Completo / Razão Social</label>
+                          <input
+                            type="text" required
                             value={newClientInput.name}
                             onChange={(e) => setNewClientInput({ ...newClientInput, name: e.target.value })}
-                            placeholder="Ex: Petrobras"
-                            className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-sans"
+                            placeholder="Ex: Lucas Andrade"
+                            className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
                           />
                         </div>
-
                         <div>
-                          <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">Company Name</label>
-                          <input 
-                            type="text" 
+                          <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">Nome Fantasia</label>
+                          <input
+                            type="text"
                             value={newClientInput.companyName}
                             onChange={(e) => setNewClientInput({ ...newClientInput, companyName: e.target.value })}
-                            placeholder="Ex: Petróleo Brasileiro S.A."
-                            className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-sans"
+                            placeholder="Ex: Andrade Corp"
+                            className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
                           />
                         </div>
-
                         <div>
-                          <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">CNPJ / CPF</label>
-                          <input 
-                            type="text" 
+                          <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">CNPJ / CPF</label>
+                          <input
+                            type="text"
                             value={newClientInput.cnpj}
                             onChange={(e) => setNewClientInput({ ...newClientInput, cnpj: e.target.value })}
                             placeholder="Ex: 33.000.167/0001-01"
-                            className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-sans"
+                            className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
                           />
                         </div>
-
                         <div>
-                          <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">Email Address</label>
-                          <input 
-                            type="email" 
-                            required
+                          <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">Email</label>
+                          <input
+                            type="email" required
                             value={newClientInput.email}
                             onChange={(e) => setNewClientInput({ ...newClientInput, email: e.target.value })}
-                            placeholder="Ex: admin@empresa.com"
-                            className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-sans"
+                            placeholder="Ex: lucas@andrade.com"
+                            className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
                           />
                         </div>
-
                         <div>
-                          <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">Phone Contact</label>
-                          <input 
-                            type="text" 
+                          <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">Telefone</label>
+                          <input
+                            type="text"
                             value={newClientInput.phone}
                             onChange={(e) => setNewClientInput({ ...newClientInput, phone: e.target.value })}
-                            placeholder="Ex: (21) 3224-4400"
-                            className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-sans"
+                            placeholder="Ex: (11) 99999-9999"
+                            className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
                           />
                         </div>
-
                         <div>
-                          <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">System State</label>
-                          <select 
+                          <label className="text-[10px] uppercase font-sans text-neutral-500 block mb-1">Status Inicial</label>
+                          <select
                             value={newClientInput.status}
                             onChange={(e) => setNewClientInput({ ...newClientInput, status: e.target.value as any })}
-                            className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-mono uppercase cursor-pointer"
+                            className="w-full bg-[#030303] text-xs text-white border border-neutral-800/60 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-700"
                           >
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
+                            <option value="active">Ativo</option>
+                            <option value="inactive">Inativo</option>
                           </select>
                         </div>
-
                         <div className="md:col-span-3 flex justify-end gap-3 pt-2">
                           <button
                             type="button"
                             onClick={() => setShowAddClientForm(false)}
-                            className="border border-white/10 hover:bg-white/5 text-[#777777] hover:text-white px-4 py-2.5 rounded-xl font-mono uppercase text-[10px] cursor-pointer"
+                            className="border border-neutral-800/80 hover:bg-neutral-800/40 text-neutral-400 hover:text-white px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
                           >
-                            Cancel
+                            Cancelar
                           </button>
                           <button
                             type="submit"
-                            className="bg-white hover:bg-neutral-200 text-black font-bold px-5 py-2.5 rounded-xl font-mono uppercase text-[10px] cursor-pointer"
+                            className="bg-white hover:bg-neutral-200 text-black font-semibold px-5 py-2 rounded-xl text-xs cursor-pointer shadow"
                           >
-                            Submit Client Profile
+                            Salvar Cliente
                           </button>
                         </div>
-
                       </form>
                     </motion.div>
                   )}
                 </AnimatePresence>
 
-                {/* Clients Directory Table */}
-                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl">
+                {/* Clients Grid */}
+                <div className="bg-[#0b0b0d]/95 border border-neutral-900/60 rounded-2xl p-6">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-white/5 text-[#777777] font-mono text-[9px] uppercase tracking-wider">
-                          <th className="py-3 font-semibold">Cód. Client</th>
-                          <th className="py-3 font-semibold">Client Name</th>
-                          <th className="py-3 font-semibold">CNPJ/CPF</th>
-                          <th className="py-3 font-semibold">Email & Phone</th>
-                          <th className="py-3 font-semibold text-center">Active Pipelines</th>
-                          <th className="py-3 font-semibold text-right">State</th>
+                        <tr className="border-b border-neutral-900/40 text-neutral-500 font-sans text-xs pb-3">
+                          <th className="pb-3 pt-1">Cliente</th>
+                          <th className="pb-3 pt-1">Razão Social</th>
+                          <th className="pb-3 pt-1">Documento</th>
+                          <th className="pb-3 pt-1">Contato</th>
+                          <th className="pb-3 pt-1 text-center">Ordens Ativas</th>
+                          <th className="pb-3 pt-1 text-right">Ações</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/5 font-mono text-xs">
+                      <tbody className="divide-y divide-neutral-900/20 font-sans text-xs">
                         {clientsList.filter(c => {
-                          const matchesSearch = c.name.toLowerCase().includes(clientSearchTerm.toLowerCase()) || 
-                                                c.email.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
-                                                c.cnpj.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
-                                                c.id.toLowerCase().includes(clientSearchTerm.toLowerCase());
-                          const matchesStatus = clientStatusFilter === 'all' || c.status === clientStatusFilter;
-                          return matchesSearch && matchesStatus;
+                          const matchesSearch = c.name.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
+                            c.email.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
+                            c.cnpj.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
+                            c.id.toLowerCase().includes(clientSearchTerm.toLowerCase());
+                          return matchesSearch;
                         }).map((c) => (
-                          <tr key={c.id} className="hover:bg-white/2 transition-colors">
-                            <td className="py-4 text-[#777777]">#{c.id.substring(0, 12)}</td>
-                            <td className="py-4 font-sans">
-                              <span className="text-white font-bold block">{c.name}</span>
-                              <span className="text-[10px] text-[#777777] block">{c.companyName}</span>
+                          <tr key={c.id} className="hover:bg-neutral-800/10 transition-colors">
+                            <td className="py-4">
+                              <span className="text-white font-semibold block">{c.name}</span>
+                              <span className="text-[10px] text-neutral-500 block">ID: #{c.id.slice(0, 8)}</span>
                             </td>
-                            <td className="py-4 text-[#777777]">{c.cnpj}</td>
-                            <td className="py-4 font-sans text-[#777777]">
-                              <span className="block text-white/95 text-[11px]">{c.email}</span>
-                              <span className="block text-[10px]">{c.phone}</span>
+                            <td className="py-4 text-neutral-300">{c.companyName || 'Pessoa Física'}</td>
+                            <td className="py-4 text-neutral-400 font-mono text-[11px]">{c.cnpj || '---'}</td>
+                            <td className="py-4">
+                              <span className="text-white block">{c.email}</span>
+                              <span className="text-[10px] text-neutral-500 block">{c.phone || '---'}</span>
                             </td>
                             <td className="py-4 text-center">
-                              <span className="bg-white/5 border border-white/10 text-white font-mono font-bold text-[10px] px-2 py-1 rounded">
-                                {orders.filter(o => o.client.toLowerCase() === c.name.toLowerCase()).length || c.projectsCount || 0} OS
+                              <span className="bg-neutral-900 border border-neutral-800/60 text-white font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full">
+                                {orders.filter(o => o.client.toLowerCase() === c.name.toLowerCase()).length} OS
                               </span>
                             </td>
                             <td className="py-4 text-right">
                               <div className="flex justify-end items-center gap-2">
                                 <button
-                                  type="button"
                                   onClick={() => handleToggleClientStatus(c)}
-                                  className={`text-[8px] font-bold px-2 py-1 rounded border font-mono uppercase cursor-pointer ${
-                                    c.status === 'active' 
-                                      ? 'bg-green-500/10 text-green-400 border-green-500/20 hover:bg-green-500/20' 
-                                      : 'bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20'
-                                  }`}
+                                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${c.status === 'active'
+                                      ? 'bg-emerald-950/20 text-emerald-400 border-emerald-800/30 hover:bg-emerald-900/10'
+                                      : 'bg-red-950/20 text-red-400 border-red-800/30 hover:bg-red-900/10'
+                                    }`}
                                 >
-                                  {c.status === 'active' ? 'ACTIVE' : 'INACTIVE'}
+                                  {c.status === 'active' ? 'Ativo' : 'Inativo'}
                                 </button>
                                 <button
-                                  type="button"
                                   onClick={() => handleRemoveClient(c.id, c.name)}
-                                  className="p-1.5 text-[#777777] hover:text-red-400 hover:bg-white/5 rounded-lg transition-all cursor-pointer"
-                                  title="Archive Client"
+                                  className="p-1.5 text-neutral-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all cursor-pointer"
+                                  title="Arquivar Cliente"
                                 >
                                   <Trash2 size={13} />
                                 </button>
@@ -5513,313 +3956,1820 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                     </table>
                   </div>
                 </div>
-
               </div>
             )}
 
-            {/* ==================== SUB-TAB: LEDGER ==================== */}
-            {adminSubTab === 'ledger' && (
-              <div className="space-y-6">
-                
-                {/* Search & Filter console */}
-                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative w-64">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777777]" size={12} />
-                      <input 
-                        type="text" 
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Search service orders..."
-                        className="w-full bg-[#050505] text-xs text-white border border-white/5 rounded-xl pl-9 pr-3 py-2 focus:border-white/20 focus:outline-none font-mono"
+            {/* ====================================================
+            TAB 11: 'orders' (Ordens de Serviço - Admin Dashboard Component)
+            ==================================================== */}
+            {activeTab === 'orders' && (
+              selectedAdminOSId ? (
+                <div className="max-w-4xl mx-auto space-y-6 pt-4 w-full">
+                  {(() => {
+                    const selectedOS = orders.find(os => os.id === selectedAdminOSId);
+                    if (!selectedOS) return null;
+                    return (
+                      <PortalOrderDetail
+                        order={selectedOS as any}
+                        onBack={() => setSelectedAdminOSId(null)}
                       />
-                    </div>
-
-                    <select
-                      value={orderFilter}
-                      onChange={(e) => setOrderFilter(e.target.value as any)}
-                      className="bg-[#050505] text-[10px] text-[#777777] focus:text-white border border-white/5 rounded-xl px-3 py-2 focus:outline-none font-mono uppercase cursor-pointer"
-                    >
-                      <option value="all">All States</option>
-                      <option value="execucao">In Repair</option>
-                      <option value="analise">Analysis</option>
-                      <option value="concluido">Ready</option>
-                      <option value="impedido">Blocked</option>
-                    </select>
-
-                    <select
-                      value={orderPriorityFilter}
-                      onChange={(e) => setOrderPriorityFilter(e.target.value as any)}
-                      className="bg-[#050505] text-[10px] text-[#777777] focus:text-white border border-white/5 rounded-xl px-3 py-2 focus:outline-none font-mono uppercase cursor-pointer"
-                    >
-                      <option value="all">All Priorities</option>
-                      <option value="high">High Priority</option>
-                      <option value="medium">Medium Priority</option>
-                      <option value="low">Low Priority</option>
-                    </select>
+                    );
+                  })()}
+                </div>
+              ) : (
+                <div className="max-w-4xl mx-auto space-y-6 pt-4 w-full">
+                  {/* Tiny structural top label */}
+                  <div className="text-[10px] font-mono tracking-widest text-neutral-500 uppercase">
+                    06 • ORDENS DE SERVIÇO
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewOS({
-                        client: '',
-                        equipment: '',
-                        service: 'Troca de Tela',
-                        description: '',
-                        price: '',
-                        technician: 'Carlos Eduardo',
-                        status: 'execucao'
-                      });
-                      setShowNewOSModal(true);
-                    }}
-                    className="bg-white hover:bg-neutral-200 text-black px-4 py-2 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-lg"
-                  >
-                    <Plus size={13} /> Create Order
+                  {/* Main Glassmorphic Panel */}
+                  <div className="bg-[#0a0a0c] border border-neutral-900/60 rounded-[28px] p-6 md:p-8 shadow-2xl relative overflow-hidden">
+
+                    {/* Header block with Title, Subtitle and New Order Button */}
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                      <div className="text-left">
+                        <h1 className="text-2xl font-extrabold text-white tracking-tight font-sans">
+                          Ordens de Serviço
+                        </h1>
+                        <p className="text-xs text-neutral-500 font-sans mt-1">
+                          Gerencie todas as ordens cadastradas
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        {/* Search box inside header */}
+                        <div className="relative w-44">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" size={12} />
+                          <input
+                            type="text"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            placeholder="Buscar OS..."
+                            className="w-full bg-[#030303]/40 text-[10px] text-white border border-neutral-900 rounded-xl pl-8 pr-2 py-2.5 focus:border-neutral-700 focus:outline-none"
+                          />
+                        </div>
+
+                        {/* Priority selector */}
+                        <select
+                          value={orderPriorityFilter}
+                          onChange={(e) => setOrderPriorityFilter(e.target.value as any)}
+                          className="bg-[#030303]/40 text-[10px] text-neutral-400 hover:text-white border border-neutral-900 rounded-xl px-2.5 py-2.5 focus:outline-none font-sans font-semibold uppercase cursor-pointer"
+                        >
+                          <option value="all">Todas Prioridades</option>
+                          <option value="high">Alta</option>
+                          <option value="medium">Média</option>
+                          <option value="low">Baixa</option>
+                        </select>
+
+                        {/* White pill button "+ Nova Ordem" */}
+                        <button
+                          onClick={() => {
+                            setNewOS({
+                              client: '',
+                              equipment: '',
+                              service: 'Manutenção Preventiva',
+                              description: '',
+                              price: '',
+                              technician: 'Carlos Eduardo',
+                              status: 'analise'
+                            });
+                            setShowNewOSModal(true);
+                          }}
+                          className="bg-white hover:bg-neutral-200 text-black px-4 py-2.5 rounded-full font-sans text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
+                        >
+                          <Plus size={13} /> Nova Ordem
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Quick Status Tab Filters matching the image */}
+                    <div className="flex gap-2 border-b border-neutral-900/60 pb-5 mb-6 overflow-x-auto scrollbar-none">
+                      {[
+                        { id: 'all', label: 'Todas' },
+                        { id: 'analise', label: 'Aguardando' },
+                        { id: 'aguardando_pagamento', label: 'Pagamento' },
+                        { id: 'execucao', label: 'Em andamento' },
+                        { id: 'concluido', label: 'Concluídas' },
+                        { id: 'impedido', label: 'Canceladas' },
+                      ].map((tab) => {
+                        const isActive = orderFilter === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            onClick={() => {
+                              setOrderFilter(tab.id as any);
+                              setVisibleOrdersCount(6);
+                            }}
+                            className={`px-4 py-2 rounded-full text-xs transition-all duration-200 cursor-pointer whitespace-nowrap ${isActive
+                                ? 'bg-neutral-800 text-white font-semibold shadow-sm'
+                                : 'text-neutral-500 hover:text-neutral-300'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Cards List */}
+                    <div className="space-y-3 text-left">
+                      {orders.filter(os => {
+                        const matchesFilter = orderFilter === 'all' || os.status === orderFilter;
+                        const matchesPriority = orderPriorityFilter === 'all' || (os.priority && os.priority.toLowerCase() === orderPriorityFilter);
+                        const matchesSearch = os.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          os.project.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          os.client.toLowerCase().includes(searchTerm.toLowerCase());
+                        return matchesFilter && matchesPriority && matchesSearch;
+                      }).length === 0 ? (
+                        <div className="text-center py-16 border border-dashed border-neutral-900 rounded-2xl">
+                          <Wrench size={28} className="mx-auto text-neutral-700 mb-3" />
+                          <p className="text-xs font-mono text-neutral-500 uppercase tracking-wider">
+                            Nenhuma ordem de serviço registrada
+                          </p>
+                        </div>
+                      ) : (
+                        orders.filter(os => {
+                          const matchesFilter = orderFilter === 'all' || os.status === orderFilter;
+                          const matchesPriority = orderPriorityFilter === 'all' || (os.priority && os.priority.toLowerCase() === orderPriorityFilter);
+                          const matchesSearch = os.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                            os.project.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                            os.client.toLowerCase().includes(searchTerm.toLowerCase());
+                          return matchesFilter && matchesPriority && matchesSearch;
+                        }).slice(0, visibleOrdersCount).map((os, idx) => {
+                          // Map statuses for visual detail matching image
+                          const getOSBadgeDetails = (status: string) => {
+                            switch (status) {
+                              case 'execucao':
+                                return { label: 'Em andamento', dotColor: 'bg-white', textColor: 'text-neutral-300', badgeBg: 'bg-neutral-900/60 border-neutral-800/40' };
+                              case 'analise':
+                                return { label: 'Aguardando', dotColor: 'bg-[#60a5fa]', textColor: 'text-[#93c5fd]', badgeBg: 'bg-blue-950/20 border-blue-900/20' };
+                              case 'aguardando_pagamento':
+                                return { label: 'Aguardando Pagamento', dotColor: 'bg-purple-500', textColor: 'text-purple-400', badgeBg: 'bg-purple-950/20 border-purple-900/20' };
+                              case 'concluido':
+                                return { label: 'Concluída', dotColor: 'bg-[#4ade80]', textColor: 'text-[#86efac]', badgeBg: 'bg-emerald-950/20 border-emerald-900/20' };
+                              case 'impedido':
+                                return { label: 'Cancelada', dotColor: 'bg-[#f87171]', textColor: 'text-[#fca5a5]', badgeBg: 'bg-rose-950/20 border-rose-900/20' };
+                              default:
+                                return { label: status, dotColor: 'bg-neutral-500', textColor: 'text-neutral-400', badgeBg: 'bg-neutral-900/60 border-neutral-800/40' };
+                            }
+                          };
+
+                          const getOSServiceIcon = (project: string, status: string) => {
+                            const title = project.toLowerCase();
+                            if (status === 'aguardando_pagamento') return <CreditCard size={18} className="text-purple-400 animate-pulse" />;
+                            if (title.includes('inversor')) return <Activity size={18} className="text-emerald-400" />;
+                            if (title.includes('instalação') || title.includes('elétrica')) return <Wrench size={18} className="text-amber-400" />;
+                            if (title.includes('limpeza') || title.includes('placa')) return <CheckCircle2 size={18} className="text-sky-400" />;
+                            if (status === 'concluido') return <CheckCircle2 size={18} className="text-emerald-400" />;
+                            if (status === 'impedido') return <XCircle size={18} className="text-rose-400" />;
+                            return <Settings size={18} className="text-neutral-400" />;
+                          };
+
+                          const formatFriendlyTimeStr = (dateStr: string | Date) => {
+                            if (!dateStr) return 'Hoje 14:32';
+                            try {
+                              const d = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+                              if (isNaN(d.getTime())) return String(dateStr);
+                              const now = new Date();
+                              const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                              const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+                              const compareDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                              const timeStr = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                              if (compareDate.getTime() === today.getTime()) return `Hoje ${timeStr}`;
+                              if (compareDate.getTime() === yesterday.getTime()) return `Ontem ${timeStr}`;
+                              return `${d.toLocaleDateString('pt-BR')} ${timeStr}`;
+                            } catch {
+                              return String(dateStr);
+                            }
+                          };
+
+                          const badge = getOSBadgeDetails(os.status);
+                          const isExpanded = expandedOSId === os.id;
+
+                          return (
+                            <motion.div
+                              key={os.id}
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: Math.min(idx * 0.03, 0.3) }}
+                              className="bg-[#0b0b0d]/90 border border-neutral-900/40 hover:border-neutral-800 rounded-2xl p-5 flex flex-col transition-all duration-300"
+                            >
+                              {/* Interactive Main Row click to toggle Admin controls */}
+                              <div
+                                onClick={() => {
+                                  if (user?.role === 'admin' || user?.role === 'manager' || user?.role === 'technician') {
+                                    setExpandedOSId(expandedOSId === os.id ? null : os.id);
+                                  } else {
+                                    setSelectedAdminOSId(os.id);
+                                  }
+                                }}
+                                className="flex items-center justify-between gap-4 cursor-pointer"
+                              >
+                                <div className="flex items-center gap-4 min-w-0">
+                                  {/* Left circle avatar */}
+                                  <div className="w-11 h-11 rounded-full bg-neutral-950 border border-neutral-900 flex items-center justify-center flex-shrink-0">
+                                    {getOSServiceIcon(os.project, os.status)}
+                                  </div>
+
+                                  <div className="min-w-0 space-y-1">
+                                    <h4 className="text-sm font-bold text-white tracking-tight font-sans">
+                                      {formatOrderId(os.id)}
+                                    </h4>
+                                    <p className="text-xs text-neutral-400 font-sans truncate">
+                                      <span className="text-neutral-500">Cliente:</span> {os.client}
+                                    </p>
+                                    <p className="text-xs text-neutral-400 font-sans truncate">
+                                      <span className="text-neutral-500">Serviço:</span> {os.project}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                {/* Right elements: status, date, chevron */}
+                                <div className="flex items-center gap-4 flex-shrink-0">
+                                  <div className="text-right flex flex-col items-end gap-2">
+                                    <div className={`${badge.badgeBg} border px-3 py-1 rounded-full flex items-center gap-2`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${badge.dotColor}`} />
+                                      <span className={`text-[10px] font-semibold ${badge.textColor}`}>
+                                        {badge.label}
+                                      </span>
+                                    </div>
+                                    <span className="text-[10px] font-mono text-neutral-500">
+                                      {formatFriendlyTimeStr(os.lastUpdate || os.startDate)}
+                                    </span>
+                                  </div>
+
+                                  {/* Detalhes button */}
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedAdminOSId(os.id);
+                                      }}
+                                      className="px-3 py-1.5 rounded-xl text-[10px] bg-[#121214] border border-neutral-800 hover:bg-neutral-800 text-neutral-300 hover:text-white font-mono uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+                                    >
+                                      Detalhes <ChevronRight size={12} />
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Collapsible Admin Controls Area */}
+                              {isExpanded && (
+                                <div className="border-t border-neutral-900/60 mt-4 pt-4 space-y-4">
+                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-sans">
+                                    {/* Technician Selector */}
+                                    <div className="space-y-1">
+                                      <label className="text-[10px] text-neutral-500 font-mono uppercase tracking-wider block">Técnico Responsável</label>
+                                      <select
+                                        value={os.responsible?.name || 'Carlos Eduardo'}
+                                        onChange={(e) => handleResponsibleChange(os.id, e.target.value)}
+                                        className="w-full bg-[#030303] text-xs text-white border border-neutral-850 rounded-xl px-3 py-2.5 focus:outline-none focus:border-neutral-700 font-sans cursor-pointer font-semibold"
+                                      >
+                                        <option value="Carlos Eduardo">Carlos Eduardo</option>
+                                        <option value="Elias Vance">Elias Vance</option>
+                                        <option value="Barney Calhoun">Barney Calhoun</option>
+                                        <option value="Isaac Kleiner">Isaac Kleiner</option>
+                                      </select>
+                                    </div>
+
+                                    {/* Status Selector */}
+                                    <div className="space-y-1">
+                                      <label className="text-[10px] text-neutral-500 font-mono uppercase tracking-wider block">Status Operacional</label>
+                                      <select
+                                        value={os.status}
+                                        onChange={(e) => handleOSStatusChange(os.id, e.target.value as any)}
+                                        className="w-full bg-[#030303] text-xs text-white border border-neutral-850 rounded-xl px-3 py-2.5 focus:outline-none focus:border-neutral-700 font-sans cursor-pointer font-semibold"
+                                      >
+                                        <option value="analise">Em análise</option>
+                                        <option value="execucao">Em execução</option>
+                                        <option value="aguardando_pagamento">Aguardando Pagamento</option>
+                                        <option value="concluido">Concluído</option>
+                                        <option value="impedido">Cancelada / Impedida</option>
+                                      </select>
+                                    </div>
+
+                                    {/* Progress bar and control */}
+                                    <div className="space-y-1">
+                                      <label className="text-[10px] text-neutral-500 font-mono uppercase tracking-wider block">Progresso: {os.progress || 0}%</label>
+                                      <div className="flex items-center gap-3 pt-2">
+                                        <button
+                                          onClick={() => {
+                                            const prevProg = os.progress || 0;
+                                            const nextProg = Math.max(0, prevProg - 10);
+                                            setOrders(prev => prev.map(o => o.id === os.id ? { ...o, progress: nextProg } : o));
+                                            orderService.updateOrderProgress(os.id, nextProg)
+                                              .then(() => {
+                                                triggerToast(`Progresso atualizado para ${nextProg}% com sucesso.`);
+                                              })
+                                              .catch(err => {
+                                                console.error('Erro ao atualizar progresso:', err);
+                                                triggerToast('Erro ao atualizar progresso. Revertendo...');
+                                                setOrders(prev => prev.map(o => o.id === os.id ? { ...o, progress: prevProg } : o));
+                                              });
+                                          }}
+                                          className="p-1.5 bg-neutral-900 border border-neutral-850 hover:bg-neutral-850 text-neutral-400 hover:text-white rounded-lg cursor-pointer"
+                                        >
+                                          <Minus size={12} />
+                                        </button>
+
+                                        <div className="flex-grow bg-neutral-950 h-2 rounded-full overflow-hidden border border-neutral-900">
+                                          <div className="bg-white h-full transition-all duration-300" style={{ width: `${os.progress || 0}%` }}></div>
+                                        </div>
+
+                                        <button
+                                          onClick={() => {
+                                            const prevProg = os.progress || 0;
+                                            const nextProg = Math.min(100, prevProg + 10);
+                                            setOrders(prev => prev.map(o => o.id === os.id ? { ...o, progress: nextProg } : o));
+                                            orderService.updateOrderProgress(os.id, nextProg)
+                                              .then(() => {
+                                                triggerToast(`Progresso atualizado para ${nextProg}% com sucesso.`);
+                                              })
+                                              .catch(err => {
+                                                console.error('Erro ao atualizar progresso:', err);
+                                                triggerToast('Erro ao atualizar progresso. Revertendo...');
+                                                setOrders(prev => prev.map(o => o.id === os.id ? { ...o, progress: prevProg } : o));
+                                              });
+                                          }}
+                                          className="p-1.5 bg-neutral-900 border border-neutral-850 hover:bg-neutral-850 text-neutral-400 hover:text-white rounded-lg cursor-pointer"
+                                        >
+                                          <Plus size={12} />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Administrative Quick Actions Row */}
+                                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-neutral-900/40">
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        onClick={() => handleApproveOrder(os.id)}
+                                        disabled={os.status === 'execucao'}
+                                        className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${os.status === 'execucao'
+                                            ? 'bg-neutral-950 text-neutral-600 border-neutral-900 cursor-not-allowed'
+                                            : 'bg-emerald-950/40 text-emerald-400 border-emerald-900/30 hover:bg-emerald-500 hover:text-black hover:border-emerald-500 shadow-sm'
+                                          }`}
+                                      >
+                                        Aprovar OS
+                                      </button>
+                                      <button
+                                        onClick={() => handleRejectOrder(os.id)}
+                                        disabled={os.status === 'impedido'}
+                                        className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${os.status === 'impedido'
+                                            ? 'bg-neutral-950 text-neutral-600 border-neutral-900 cursor-not-allowed'
+                                            : 'bg-red-950/40 text-red-400 border-red-900/30 hover:bg-red-500 hover:text-white hover:border-red-500 shadow-sm'
+                                          }`}
+                                      >
+                                        Reprovar OS
+                                      </button>
+                                    </div>
+
+                                    <button
+                                      onClick={() => handleDeleteOrder(os.id)}
+                                      className="flex items-center gap-1 px-3 py-2 bg-rose-950/20 text-rose-400 border border-rose-900/30 hover:bg-rose-500 hover:text-white hover:border-rose-500 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm"
+                                      title="Deletar permanentemente"
+                                    >
+                                      <Trash2 size={13} /> Excluir OS
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </motion.div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {/* Load More Button */}
+                    {orders.filter(os => {
+                      const matchesFilter = orderFilter === 'all' || os.status === orderFilter;
+                      const matchesPriority = orderPriorityFilter === 'all' || (os.priority && os.priority.toLowerCase() === orderPriorityFilter);
+                      const matchesSearch = os.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        os.project.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        os.client.toLowerCase().includes(searchTerm.toLowerCase());
+                      return matchesFilter && matchesPriority && matchesSearch;
+                    }).length > visibleOrdersCount && (
+                        <div className="mt-5">
+                          <button
+                            onClick={() => setVisibleOrdersCount(prev => prev + 6)}
+                            className="w-full bg-[#0b0b0d] hover:bg-[#0e0e11] border border-neutral-900 hover:border-neutral-800 text-xs font-semibold py-4 rounded-xl text-neutral-400 hover:text-white transition-all cursor-pointer text-center"
+                          >
+                            Carregar mais
+                          </button>
+                        </div>
+                      )}
+
+                    {/* Custom floating design accent matching provided image bottom */}
+                    <div className="flex justify-center pt-8 pb-2 border-t border-neutral-950 mt-8">
+                      <div className="relative flex items-center justify-center">
+                        <div className="absolute inset-0 bg-white/2 rounded-full blur-md animate-pulse"></div>
+                        <div className="w-12 h-12 rounded-full border border-neutral-800 bg-neutral-950 flex items-center justify-center text-neutral-400 shadow-xl shadow-black/90 z-10 hover:border-neutral-700 hover:text-white transition-all duration-300">
+                          <Infinity size={20} />
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              ))}
+
+            {/* ====================================================
+            TAB 12: 'reports' (Relatórios)
+            ==================================================== */}
+            {activeTab === 'reports' && (
+              <div className="p-6 md:p-8 space-y-6 flex flex-col grow text-left">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-900/40">
+                  <div className="space-y-0.5">
+                    <h1 className="text-3xl font-display text-white tracking-tight leading-none uppercase">Relatórios</h1>
+                    <p className="text-xs text-neutral-500 font-sans font-medium">Gere insights do seu negócio</p>
+                  </div>
+                  <button className="border border-neutral-800 bg-neutral-950/40 hover:bg-neutral-900 text-white font-mono text-[10px] uppercase tracking-[0.18em] px-4 py-2.5 rounded-xl flex items-center gap-2 transition-all cursor-pointer">
+                    <Download size={13} className="text-neutral-400" />
+                    <span>Exportar</span>
                   </button>
                 </div>
 
-                {/* Ledger table */}
-                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="border-b border-white/5 text-[#777777] font-mono text-[9px] uppercase tracking-wider">
-                          <th className="py-3 font-semibold">OS ID</th>
-                          <th className="py-3 font-semibold">Client / Equipment</th>
-                          <th className="py-3 font-semibold">Project / Service</th>
-                          <th className="py-3 font-semibold text-center">Process Code</th>
-                          <th className="py-3 font-semibold">Priority</th>
-                          <th className="py-3 font-semibold">Progress</th>
-                          <th className="py-3 font-semibold">Responsible (Tech)</th>
-                          <th className="py-3 font-semibold">Operational Status</th>
-                          <th className="py-3 font-semibold text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/5 font-mono text-xs">
-                        {orders.filter(os => {
-                          const matchesFilter = orderFilter === 'all' || os.status === orderFilter;
-                          const matchesPriority = orderPriorityFilter === 'all' || (os.priority && os.priority.toLowerCase() === orderPriorityFilter);
-                          const matchesSearch = os.id.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                                                os.project.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                                                os.client.toLowerCase().includes(searchTerm.toLowerCase());
-                          return matchesFilter && matchesPriority && matchesSearch;
-                        }).map((os) => (
-                          <tr key={os.id} className="hover:bg-white/2 transition-colors">
-                            <td className="py-4 font-bold text-white">#{os.id}</td>
-                            <td className="py-4 font-sans">
-                              <span className="text-white font-bold block">{os.client}</span>
-                              <span className="text-[10px] text-[#777777] block">{os.description.split('.')[0]}</span>
-                            </td>
-                            <td className="py-4 font-sans text-white/90">
-                              <span className="font-bold block">{os.project}</span>
-                            </td>
-                            <td className="py-4 text-center text-[#777777]">{os.startDate}</td>
-                            <td className="py-4">
-                              <span className={`text-[8px] font-bold px-2 py-0.5 rounded border uppercase ${
-                                String(os.priority).toLowerCase() === 'high' || os.id === '1249'
-                                  ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                                  : 'bg-blue-500/10 text-blue-400 border-blue-500/20'
-                              }`}>
-                                {os.priority || 'MEDIUM'}
-                              </span>
-                            </td>
-                            <td className="py-4">
-                              <div className="flex items-center gap-2.5 w-24">
-                                <div className="w-full bg-black h-1.5 rounded-full overflow-hidden border border-white/5">
-                                  <div className="bg-white h-full" style={{ width: `${os.progress}%` }}></div>
-                                </div>
-                                <span className="text-[10px] text-white/95">{os.progress}%</span>
-                              </div>
-                            </td>
-                            <td className="py-4">
-                              <select
-                                value={os.responsible?.name || 'Carlos Eduardo'}
-                                onChange={(e) => handleResponsibleChange(os.id, e.target.value)}
-                                className="bg-[#050505] text-[10px] text-white border border-white/10 rounded-lg px-2 py-1 focus:outline-none focus:border-white/20 font-mono uppercase cursor-pointer"
-                              >
-                                <option value="Carlos Eduardo">Carlos Eduardo</option>
-                                <option value="Elias Vance">Elias Vance</option>
-                                <option value="Barney Calhoun">Barney Calhoun</option>
-                                <option value="Isaac Kleiner">Isaac Kleiner</option>
-                              </select>
-                            </td>
-                            <td className="py-4">
-                              <select
-                                value={os.status}
-                                onChange={(e) => handleOSStatusChange(os.id, e.target.value as any)}
-                                className="bg-[#050505] text-[9px] text-white border border-white/10 rounded-lg px-2 py-1 focus:outline-none focus:border-white/20 font-mono uppercase cursor-pointer"
-                              >
-                                <option value="analise">Em análise</option>
-                                <option value="execucao">Em execução</option>
-                                <option value="aguardando_pagamento">Aguardando Pagamento</option>
-                                <option value="concluido">Concluído</option>
-                                <option value="impedido">Cancelada / Impedida</option>
-                              </select>
-                            </td>
-                            <td className="py-4 text-right">
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteOrder(os.id)}
-                                className="p-1.5 text-[#777777] hover:text-red-400 hover:bg-white/5 rounded-lg transition-all cursor-pointer"
-                                title="Excluir Ordem de Serviço"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                {/* Filter Panel */}
+                <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-5 rounded-2xl">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-mono uppercase tracking-widest text-neutral-500 font-bold block">Periodo</label>
+                      <div className="relative">
+                        <select
+                          value={reportsPeriod}
+                          onChange={(e) => setReportsPeriod(e.target.value)}
+                          className="w-full bg-[#121214] border border-neutral-800 text-xs text-white px-4 py-3 rounded-xl appearance-none focus:outline-none focus:border-neutral-700 font-sans font-medium cursor-pointer"
+                        >
+                          <option value="30d">Últimos 30 dias</option>
+                          <option value="7d">Últimos 7 dias</option>
+                          <option value="mes">Este mês</option>
+                          <option value="ano">Este ano</option>
+                        </select>
+                        <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-mono uppercase tracking-widest text-neutral-500 font-bold block">Buscar / Filtro</label>
+                      <div className="relative">
+                        <select className="w-full bg-[#121214] border border-neutral-800 text-xs text-white px-4 py-3 rounded-xl appearance-none focus:outline-none focus:border-neutral-700 font-sans font-medium">
+                          <option>Todos os Especialistas</option>
+                          <option>Carlos E.</option>
+                          <option>Elias V.</option>
+                          <option>Barney C.</option>
+                          <option>Isaac K.</option>
+                        </select>
+                        <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
+                      </div>
+                    </div>
                   </div>
                 </div>
+
+                {/* Grid Row: 2 Metrics Cards & Contato Card */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                  {/* Left Side Metrics - 8 cols */}
+                  <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Card 1: Ganhos/Faturamento */}
+                    <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-6 rounded-2xl flex flex-col justify-between relative overflow-hidden group">
+                      <div className="flex justify-between items-start">
+                        <span className="text-[11px] font-mono uppercase tracking-[0.15em] text-neutral-500 font-bold">Faturamento Total</span>
+                        <div className="w-9 h-9 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400">
+                          <Coins size={16} />
+                        </div>
+                      </div>
+                      <div className="mt-4">
+                        <span className="text-3xl font-display font-black text-white tracking-tight">
+                          R$ {orders.reduce((acc, o) => acc + (Number(o.budgetValue) || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </span>
+                        <span className="text-xs font-semibold text-emerald-500 block mt-2 flex items-center gap-1">
+                          <TrendingUp size={12} />
+                          <span>Dados reais em tempo real</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Card 2: Ordens Concluídas */}
+                    <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-6 rounded-2xl flex flex-col justify-between relative overflow-hidden group">
+                      <div className="flex justify-between items-start">
+                        <span className="text-[11px] font-mono uppercase tracking-[0.15em] text-neutral-500 font-bold">Ordens Concluídas</span>
+                        <div className="w-9 h-9 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400">
+                          <CheckCircle2 size={16} />
+                        </div>
+                      </div>
+                      <div className="mt-4">
+                        <span className="text-3xl font-display font-black text-white tracking-tight">
+                          {orders.filter(o => o.status === 'concluido').length}
+                        </span>
+                        <span className="text-xs font-semibold text-emerald-500 block mt-2 flex items-center gap-1">
+                          <TrendingUp size={12} />
+                          <span>Sincronizado com o banco</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Side: Contato - 4 cols */}
+                  <div className="lg:col-span-4 bg-[#0b0b0d]/90 border border-neutral-900/60 p-6 rounded-2xl flex flex-col justify-between h-full">
+                    <div>
+                      <span className="text-[11px] font-mono uppercase tracking-[0.15em] text-neutral-500 font-bold block mb-4">Contato</span>
+                      <div className="space-y-3.5">
+                        <div className="flex items-center gap-3 text-neutral-300">
+                          <div className="w-8 h-8 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400 shrink-0">
+                            <Mail size={14} />
+                          </div>
+                          <span className="text-xs font-sans font-medium text-neutral-400 truncate">contato@gxservices.com</span>
+                        </div>
+                        <div className="flex items-center gap-3 text-neutral-300">
+                          <div className="w-8 h-8 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400 shrink-0">
+                            <Phone size={14} />
+                          </div>
+                          <span className="text-xs font-sans font-medium text-neutral-400 truncate">(21) 98878-5432</span>
+                        </div>
+                        <div className="flex items-center gap-3 text-neutral-300">
+                          <div className="w-8 h-8 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400 shrink-0">
+                            <MapPin size={14} />
+                          </div>
+                          <span className="text-xs font-sans font-medium text-neutral-400 truncate">Belo Horizonte, MG</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Line Chart Card */}
+                <div
+                  className="group/animated-card relative overflow-hidden bg-[#0b0b0d]/95 border border-neutral-900/60 hover:border-neutral-800/80 p-6 rounded-2xl flex flex-col text-left transition-all duration-300"
+                  onMouseEnter={() => setHoveredDesempenho(true)}
+                  onMouseLeave={() => setHoveredDesempenho(false)}
+                >
+                  {/* 1. Grid Layer Backdrop */}
+                  <div className="pointer-events-none absolute inset-0 z-0 h-full w-full bg-transparent bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:16px_16px] bg-center opacity-70 [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)]" />
+
+                  {/* 2. Ellipse Gradient (Spotlight) */}
+                  <div
+                    className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-700 ease-in-out flex items-center justify-center"
+                    style={{ opacity: hoveredDesempenho ? 0.18 : 0.06 }}
+                  >
+                    <div
+                      className="w-[80%] h-[80%] rounded-full blur-[80px] transition-transform duration-1000 ease-out"
+                      style={{
+                        background: 'radial-gradient(circle, #ffffff 0%, transparent 70%)',
+                        transform: hoveredDesempenho ? 'scale(1.15)' : 'scale(0.95)',
+                      }}
+                    />
+                  </div>
+
+                  {/* 3. Layer4: Animated Responsive Wavy Wavebars in the background */}
+                  <div className="absolute bottom-0 left-0 right-0 h-16 z-0 opacity-[0.03] group-hover/animated-card:opacity-[0.08] transition-opacity duration-500 pointer-events-none flex items-end justify-around px-8 overflow-hidden">
+                    {Array.from({ length: 28 }).map((_, i) => {
+                      const baseHeight = 15 + (Math.sin(i * 0.9) * 10) + (Math.cos(i * 0.4) * 6);
+                      const hoverHeight = baseHeight * 1.5;
+                      return (
+                        <div
+                          key={i}
+                          className="w-1 bg-neutral-400 rounded-t transition-all duration-500 ease-in-out"
+                          style={{
+                            height: hoveredDesempenho ? `${hoverHeight}px` : `${baseHeight}px`,
+                            backgroundColor: hoveredDesempenho ? (i % 2 === 0 ? '#ffffff' : '#a3a3a3') : '#52525b',
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {/* 4. Corner Tech badge */}
+                  <div className="absolute top-4 right-32 z-10 pointer-events-none flex gap-1.5">
+                    <div className={`flex shrink-0 items-center rounded-full border border-white/5 bg-black/40 px-2 py-0.5 backdrop-blur-sm transition-all duration-300 ${hoveredDesempenho ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}>
+                      <div className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                      <span className="ml-1.5 text-[9px] font-mono text-white/70">ANALYTICS_CORE</span>
+                    </div>
+                  </div>
+
+                  {/* Content wrapper with relative z-10 */}
+                  <div className="relative z-10 flex flex-col h-full w-full">
+                    <h3 className="text-sm font-display uppercase tracking-wider text-white mb-6">Desempenho</h3>
+                    <div className="h-60 w-full relative">
+                      <Visual3
+                        mainColor="#ffffff"
+                        secondaryColor="#737373"
+                        gridColor="rgba(255, 255, 255, 0.05)"
+                        badge1Text="+18,4%"
+                        badge2Text="+22,3%"
+                        tooltipTitle="Desempenho Operacional"
+                        tooltipDesc="Controle de resposta em tempo real e rendimento ativo."
+                        filterValue={reportsPeriod}
+                        chartType="performance"
+                        customData={performanceChartData}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Swooping infinity footer accent inside the report card to match the visual flow */}
+                  <div className="flex justify-center pt-8 pb-2 border-t border-neutral-900/40 mt-8">
+                    <div className="relative flex items-center justify-center">
+                      <div className="absolute inset-0 bg-white/2 rounded-full blur-md animate-pulse"></div>
+                      <div className="w-12 h-12 rounded-full border border-neutral-800 bg-neutral-950 flex items-center justify-center text-neutral-400 shadow-xl shadow-black/90 z-10 hover:border-neutral-700 hover:text-white transition-all duration-300 cursor-pointer">
+                        <Infinity size={20} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ====================================================
+            TAB 13: 'users' (Membros da Equipe / Usuários)
+            ==================================================== */}
+            {activeTab === 'users' && (
+              <div className="p-6 md:p-8 space-y-6 flex flex-col grow text-left">
+
+                {/* Main Card Wrapper */}
+                <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-6 sm:p-8 rounded-2xl flex flex-col text-left relative overflow-hidden">
+
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-900/40">
+                    <div className="space-y-0.5">
+                      <h1 className="text-3xl font-display text-white tracking-tight leading-none uppercase">Usuários</h1>
+                      <p className="text-xs text-neutral-500 font-sans font-medium">Gerencie acessos do sistema</p>
+                    </div>
+                    <button
+                      onClick={() => setShowAddUserModal(true)}
+                      className="bg-white text-black font-sans font-bold text-[11px] px-4 py-2.5 rounded-xl uppercase tracking-wider flex items-center gap-1 hover:bg-neutral-200 transition-all cursor-pointer shadow-md"
+                    >
+                      <Plus size={13} strokeWidth={3} />
+                      <span>Novo Usuário</span>
+                    </button>
+                  </div>
+
+                  {/* Search & filters row */}
+                  <div className="flex flex-col sm:flex-row gap-3 mt-6">
+                    {/* Search Input */}
+                    <div className="relative flex-1">
+                      <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
+                      <input
+                        type="text"
+                        placeholder="Buscar usuários..."
+                        value={userSearchQuery}
+                        onChange={(e) => setUserSearchQuery(e.target.value)}
+                        className="w-full bg-[#121214] border border-neutral-800 text-xs text-white pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-neutral-700 font-sans"
+                      />
+                    </div>
+                    {/* Role Select Dropdown */}
+                    <div className="relative w-full sm:w-44">
+                      <select
+                        value={userRoleFilter}
+                        onChange={(e) => setUserRoleFilter(e.target.value)}
+                        className="w-full bg-[#121214] border border-neutral-800 text-xs text-white px-4 py-3 rounded-xl appearance-none focus:outline-none focus:border-neutral-700 font-sans font-medium"
+                      >
+                        <option value="Todos">Todos</option>
+                        <option value="Admin">Admin</option>
+                        <option value="Técnico">Técnico</option>
+                        <option value="Manager">Manager</option>
+                        <option value="Cliente">Cliente</option>
+                      </select>
+                      <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
+                    </div>
+                  </div>
+
+                  {/* User List Stack */}
+                  <div className="space-y-3 mt-6">
+                    {usersList
+                      .filter(user => {
+                        const matchesSearch = user.name.toLowerCase().includes(userSearchQuery.toLowerCase()) ||
+                          user.email.toLowerCase().includes(userSearchQuery.toLowerCase());
+                        const matchesRole = userRoleFilter === 'Todos' ||
+                          (userRoleFilter === 'Admin' && user.role === 'admin') ||
+                          (userRoleFilter === 'Técnico' && user.role === 'technician') ||
+                          (userRoleFilter === 'Manager' && user.role === 'manager') ||
+                          (userRoleFilter === 'Cliente' && user.role === 'client');
+                        return matchesSearch && matchesRole;
+                      })
+                      .map((user, idx) => {
+                        // Badge styling depending on role
+                        let badgeBg = '';
+                        let dotBg = '';
+                        let badgeText = '';
+
+                        if (user.role === 'admin') {
+                          badgeBg = 'bg-emerald-500/10 border-emerald-500/20';
+                          dotBg = 'bg-emerald-500';
+                          badgeText = 'text-emerald-400';
+                        } else if (user.role === 'technician') {
+                          badgeBg = 'bg-blue-500/10 border-blue-500/20';
+                          dotBg = 'bg-blue-500';
+                          badgeText = 'text-blue-400';
+                        } else if (user.role === 'manager') {
+                          badgeBg = 'bg-purple-500/10 border-purple-500/20';
+                          dotBg = 'bg-purple-500';
+                          badgeText = 'text-purple-400';
+                        } else {
+                          badgeBg = 'bg-amber-500/10 border-amber-500/20';
+                          dotBg = 'bg-amber-500';
+                          badgeText = 'text-amber-400';
+                        }
+
+                        return (
+                          <div key={idx} className="bg-[#121214]/60 border border-neutral-900/60 p-4 rounded-xl flex items-center justify-between hover:border-neutral-800/80 transition-all flex-wrap sm:flex-nowrap gap-3">
+                            <div className="flex items-center gap-3">
+                              <div className="relative">
+                                <img src={user.avatar} alt={user.name} className="w-11 h-11 rounded-full border border-neutral-800 object-cover" />
+                                <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border border-black ${user.status === 'Online' ? 'bg-emerald-500' : 'bg-neutral-500'}`}></span>
+                              </div>
+                              <div className="flex flex-col text-left">
+                                <span className="text-sm font-sans font-semibold text-white leading-tight">{user.name}</span>
+                                <span className="text-xs font-sans text-neutral-500 mt-0.5">{user.email}</span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
+                              {/* Specialty/Technical Area for Technician */}
+                              {user.role === 'technician' && (
+                                <div className="flex items-center gap-1.5 bg-[#121214] border border-neutral-800 rounded-xl px-3 py-1.5">
+                                  <span className="text-[10px] font-mono text-neutral-500 uppercase font-semibold">Área:</span>
+                                  <input
+                                    type="text"
+                                    placeholder="ex: Elétrica"
+                                    value={user.technicalArea || ''}
+                                    onChange={(e) => {
+                                      setUsersList(prev => prev.map(u => u.id === user.id ? { ...u, technicalArea: e.target.value } : u));
+                                    }}
+                                    onBlur={async (e) => {
+                                      await handleUpdateUserRole(user.id, 'technician', e.target.value);
+                                    }}
+                                    onKeyDown={async (e) => {
+                                      if (e.key === 'Enter') {
+                                        (e.target as HTMLInputElement).blur();
+                                      }
+                                    }}
+                                    className="bg-transparent border-none text-[11px] text-white focus:outline-none w-24 font-sans font-medium"
+                                  />
+                                </div>
+                              )}
+
+                              {/* Interactive Role Dropdown */}
+                              <div className="relative">
+                                <select
+                                  value={user.role}
+                                  disabled={user.email === 'makeriadeal06@gmail.com'}
+                                  onChange={async (e) => {
+                                    const val = e.target.value;
+                                    await handleUpdateUserRole(user.id, val, user.technicalArea);
+                                  }}
+                                  className={`bg-[#121214] border ${badgeBg} ${badgeText} text-[10px] font-mono uppercase tracking-wider font-bold pl-3.5 pr-8 py-2 rounded-full cursor-pointer focus:outline-none focus:border-neutral-700 appearance-none transition-all`}
+                                >
+                                  <option value="client" className="bg-[#0b0b0d] text-amber-400">Cliente</option>
+                                  <option value="technician" className="bg-[#0b0b0d] text-blue-400">Técnico</option>
+                                  <option value="manager" className="bg-[#0b0b0d] text-purple-400">Manager</option>
+                                  <option value="admin" className="bg-[#0b0b0d] text-emerald-400">Admin</option>
+                                </select>
+                                {user.email !== 'makeriadeal06@gmail.com' && (
+                                  <ChevronDown size={11} className={`absolute right-3 top-1/2 -translate-y-1/2 ${badgeText} pointer-events-none`} />
+                                )}
+                              </div>
+
+                              {/* Quick remove action */}
+                              <div className="flex items-center gap-1 text-neutral-600">
+                                {user.email !== 'makeriadeal06@gmail.com' && (
+                                  <button
+                                    onClick={() => handleRemoveUser(user.id, user.name)}
+                                    className="p-1 hover:text-red-400 hover:bg-white/5 rounded transition-all cursor-pointer"
+                                    title="Remover"
+                                  >
+                                    <Minus size={14} />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                    {usersList.filter(user => {
+                      const matchesSearch = user.name.toLowerCase().includes(userSearchQuery.toLowerCase()) ||
+                        user.email.toLowerCase().includes(userSearchQuery.toLowerCase());
+                      const matchesRole = userRoleFilter === 'Todos' ||
+                        (userRoleFilter === 'Admin' && user.role === 'admin') ||
+                        (userRoleFilter === 'Técnico' && user.role === 'technician') ||
+                        (userRoleFilter === 'Manager' && user.role === 'manager') ||
+                        (userRoleFilter === 'Cliente' && user.role === 'client');
+                      return matchesSearch && matchesRole;
+                    }).length === 0 && (
+                        <div className="text-center py-8 text-neutral-500 font-sans text-xs">
+                          Nenhum usuário encontrado correspondente aos filtros.
+                        </div>
+                      )}
+                  </div>
+
+                  {/* Bottom Curve Centered Infinity Accent */}
+                  <div className="flex justify-center pt-8 pb-2 border-t border-neutral-900/40 mt-8">
+                    <div className="relative flex items-center justify-center">
+                      <div className="absolute inset-0 bg-white/2 rounded-full blur-md animate-pulse"></div>
+                      <div className="w-12 h-12 rounded-full border border-neutral-800 bg-neutral-950 flex items-center justify-center text-neutral-400 shadow-xl shadow-black/90 z-10 hover:border-neutral-700 hover:text-white transition-all duration-300 cursor-pointer">
+                        <Infinity size={20} />
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+
+                <div className="bg-[#0b0b0d]/90 border border-neutral-900/60 p-8 sm:p-12 rounded-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 text-left">
+                  <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/20 to-transparent pointer-events-none"></div>
+                  <div className="flex flex-col sm:flex-row items-center gap-6 z-10">
+                    <div className="flex flex-col items-center sm:items-start">
+                      <span className="font-display font-black text-4xl italic tracking-tighter text-white uppercase select-none">Ø</span>
+                      <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 font-bold leading-none -mt-1 block">SERVICES</span>
+                    </div>
+                    <div className="hidden sm:block h-10 w-px bg-neutral-800"></div>
+                    <p className="text-sm font-sans font-medium text-neutral-400 tracking-wider text-center sm:text-left max-w-sm uppercase leading-relaxed">
+                      SISTEMA INTELIGENTE PARA GESTÃO DE SERVIÇOS TÉCNICOS
+                    </p>
+                  </div>
+                  <div className="text-[9px] font-mono uppercase tracking-widest text-neutral-600 font-bold bg-[#121214] border border-neutral-900/40 px-3.5 py-1.5 rounded-full">
+                    ADMIN SECURE PLATFORM
+                  </div>
+                </div>
+
+                {/* Add User Modal */}
+                <AnimatePresence>
+                  {showAddUserModal && (
+                    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        className="relative w-full max-w-md bg-[#0a0a0a] border border-neutral-900 rounded-2xl overflow-hidden shadow-2xl p-6 text-left"
+                      >
+                        <div className="flex justify-between items-center pb-4 border-b border-neutral-900">
+                          <h3 className="text-base font-display font-bold uppercase tracking-wider text-white">Novo Usuário</h3>
+                          <button
+                            onClick={() => setShowAddUserModal(false)}
+                            className="text-neutral-500 hover:text-white transition-colors cursor-pointer"
+                          >
+                            <X size={18} />
+                          </button>
+                        </div>
+
+                        <form onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!newUser.name || !newUser.email) {
+                            alert('Por favor, preencha todos os campos obrigatórios.');
+                            return;
+                          }
+                          const defaultAvatar = newUser.role === 'Manager'
+                            ? "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%231a1a1a'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E"
+                            : newUser.role === 'Admin'
+                              ? "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818cf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%231e1b4b'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E"
+                              : newUser.role === 'Técnico'
+                                ? "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232dd4bf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%23042f2e'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E"
+                                : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%23451a03'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E";
+
+                          const mappedRole = getEnglishRoleName(newUser.role);
+                          const cleanEmail = newUser.email.trim().toLowerCase();
+
+                          try {
+                            const userColRef = collection(db, 'users');
+                            const newDocRef = doc(userColRef);
+
+                            let permissions = {
+                              dashboard: false,
+                              clients: false,
+                              orders: true,
+                              projects: true,
+                              files: true,
+                              reports: false,
+                              settings: false,
+                              users: false,
+                            };
+
+                            if (mappedRole === 'admin') {
+                              permissions = {
+                                dashboard: true,
+                                clients: true,
+                                orders: true,
+                                projects: true,
+                                files: true,
+                                reports: true,
+                                settings: true,
+                                users: true,
+                              };
+                            } else if (mappedRole === 'manager') {
+                              permissions = {
+                                dashboard: true,
+                                clients: true,
+                                orders: true,
+                                projects: true,
+                                files: true,
+                                reports: true,
+                                settings: true,
+                                users: false,
+                              };
+                            } else if (mappedRole === 'technician') {
+                              permissions = {
+                                dashboard: true,
+                                clients: true,
+                                orders: true,
+                                projects: true,
+                                files: true,
+                                reports: false,
+                                settings: false,
+                                users: false,
+                              };
+                            }
+
+                            await setDoc(newDocRef, {
+                              uid: newDocRef.id,
+                              name: newUser.name,
+                              email: cleanEmail,
+                              role: mappedRole,
+                              active: true,
+                              photoURL: newUser.avatar || defaultAvatar,
+                              phone: '',
+                              company: mappedRole === 'client' ? 'Cliente' : 'Equipe GX',
+                              createdAt: new Date().toISOString(),
+                              lastLogin: new Date().toISOString(),
+                              permissions,
+                              technicalArea: mappedRole === 'technician' ? (newUser.technicalArea || '') : ''
+                            });
+
+                            triggerToast(`Usuário ${newUser.name} pré-cadastrado com sucesso!`);
+                          } catch (err) {
+                            console.error('Erro ao pré-cadastrar usuário:', err);
+                            triggerToast('Erro ao criar usuário no banco de dados.');
+                          }
+
+                          setNewUser({ name: '', email: '', role: 'Cliente', avatar: '', status: 'Online', technicalArea: '' });
+                          setShowAddUserModal(false);
+                        }} className="space-y-4 mt-4">
+                          <div className="space-y-1.5">
+                            <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Nome Completo</label>
+                            <input
+                              type="text"
+                              required
+                              value={newUser.name}
+                              onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+                              className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
+                              placeholder="Ex: Pedro Lucas"
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">E-mail</label>
+                            <input
+                              type="email"
+                              required
+                              value={newUser.email}
+                              onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                              className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
+                              placeholder="Ex: pedro@gxservice.com"
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Função / Cargo</label>
+                            <select
+                              value={newUser.role}
+                              onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
+                              className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white focus:outline-none focus:border-neutral-700 font-sans font-medium"
+                            >
+                              <option value="Admin">Admin</option>
+                              <option value="Técnico">Técnico</option>
+                              <option value="Manager">Manager</option>
+                              <option value="Cliente">Cliente</option>
+                            </select>
+                          </div>
+
+                          {newUser.role === 'Técnico' && (
+                            <div className="space-y-1.5">
+                              <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Área Técnica / Especialidade</label>
+                              <input
+                                type="text"
+                                value={newUser.technicalArea || ''}
+                                onChange={(e) => setNewUser({ ...newUser, technicalArea: e.target.value })}
+                                className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
+                                placeholder="Ex: Elétrica, Automação, Mecânica"
+                              />
+                            </div>
+                          )}
+
+                          <div className="space-y-1.5">
+                            <label className="block text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">Link do Avatar (Opcional)</label>
+                            <input
+                              type="text"
+                              value={newUser.avatar}
+                              onChange={(e) => setNewUser({ ...newUser, avatar: e.target.value })}
+                              className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
+                              placeholder="https://example.com/seu-avatar.png"
+                            />
+                          </div>
+
+                          <div className="flex gap-3 pt-4 border-t border-neutral-900">
+                            <button
+                              type="button"
+                              onClick={() => setShowAddUserModal(false)}
+                              className="flex-1 bg-neutral-900 hover:bg-neutral-800 text-white transition-all py-3 rounded-xl text-xs font-mono font-semibold uppercase tracking-wider cursor-pointer text-center"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="submit"
+                              className="flex-1 bg-white text-black hover:bg-neutral-200 transition-all py-3 rounded-xl text-xs font-mono font-black uppercase tracking-widest cursor-pointer text-center"
+                            >
+                              Adicionar
+                            </button>
+                          </div>
+                        </form>
+                      </motion.div>
+                    </div>
+                  )}
+                </AnimatePresence>
 
               </div>
             )}
 
-          </div>
-        )}
+            {/* ====================================================
+            OLD ANALYTICS FALLBACK (DISABLED)
+            ==================================================== */}
+            {false && activeTab === 'analytics' && (
+              <div className="p-8 md:p-12 space-y-8 flex flex-col grow text-left">
 
-        {/* ====================================================
+                {/* Header / Telemetry Row */}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-white/5">
+                  <div className="space-y-1">
+                    <span className="text-[9px] font-mono uppercase tracking-widest text-white/50 block">GX SERVICE ADMINISTRATIVE PORTAL</span>
+                    <h1 className="text-lg md:text-xl font-mono font-black text-white tracking-tight uppercase">
+                      CONTROL CENTER & METRICS
+                    </h1>
+                    <p className="text-xs text-[#777777] font-sans leading-relaxed max-w-xl">
+                      Real-time operational ledger and client peer registry. Manage system scaling, metrics, and core Firestore resources.
+                    </p>
+                  </div>
+
+                  {/* Sub-nav tabs */}
+                  <div className="bg-[#111111] border border-white/5 p-1 rounded-xl flex gap-1 font-mono text-[10px] uppercase">
+                    <button
+                      type="button"
+                      onClick={() => setAdminSubTab('overview')}
+                      className={`px-4 py-2 rounded-lg transition-all cursor-pointer ${adminSubTab === 'overview' ? 'bg-white text-black font-bold' : 'text-[#777777] hover:text-white'
+                        }`}
+                    >
+                      Overview & Charts
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdminSubTab('clients')}
+                      className={`px-4 py-2 rounded-lg transition-all cursor-pointer ${adminSubTab === 'clients' ? 'bg-white text-black font-bold' : 'text-[#777777] hover:text-white'
+                        }`}
+                    >
+                      Clients ({clientsList.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdminSubTab('ledger')}
+                      className={`px-4 py-2 rounded-lg transition-all cursor-pointer ${adminSubTab === 'ledger' ? 'bg-white text-black font-bold' : 'text-[#777777] hover:text-white'
+                        }`}
+                    >
+                      Orders Ledger ({orders.length})
+                    </button>
+                  </div>
+                </div>
+
+                {/* ==================== SUB-TAB: OVERVIEW ==================== */}
+                {adminSubTab === 'overview' && (
+                  <div className="space-y-8">
+
+                    {/* Bento Grid KPIs */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+                      {/* KPI 1 */}
+                      <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center relative overflow-hidden group">
+                        <div className="text-left space-y-1 z-10">
+                          <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">ACTIVE PIPELINES</span>
+                          <span className="text-3xl font-mono font-black text-white block">
+                            {orders.filter(o => o.status !== 'concluido').length}
+                          </span>
+                          <span className="text-[9px] font-mono text-green-400 block">+{orders.filter(o => o.status === 'execucao').length} IN REPAIR</span>
+                        </div>
+                        <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-white/50 group-hover:text-white transition-colors">
+                          <Wrench size={18} />
+                        </div>
+                      </div>
+
+                      {/* KPI 2 */}
+                      <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center relative overflow-hidden group">
+                        <div className="text-left space-y-1 z-10">
+                          <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">CLIENT PEERS</span>
+                          <span className="text-3xl font-mono font-black text-white block">{clientsList.length}</span>
+                          <span className="text-[9px] font-mono text-green-400 block">100% FIRESTORE SYNC</span>
+                        </div>
+                        <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-white/50 group-hover:text-white transition-colors">
+                          <Users size={18} />
+                        </div>
+                      </div>
+
+                      {/* KPI 3 */}
+                      <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center relative overflow-hidden group">
+                        <div className="text-left space-y-1 z-10">
+                          <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">OPERATIONAL ACCURACY</span>
+                          <span className="text-3xl font-mono font-black text-white block">
+                            {orders.length > 0 ? Math.round((orders.filter(o => o.status === 'concluido').length / orders.length) * 100) : 100}%
+                          </span>
+                          <span className="text-[9px] font-mono text-green-400 block">SLA ACCURACY RATING</span>
+                        </div>
+                        <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-white/50 group-hover:text-white transition-colors">
+                          <CheckCircle2 size={18} />
+                        </div>
+                      </div>
+
+                      {/* KPI 4 */}
+                      <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex justify-between items-center relative overflow-hidden group">
+                        <div className="text-left space-y-1 z-10">
+                          <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">PENDING VALUE</span>
+                          <span className="text-3xl font-mono font-black text-white block">
+                            R$ {(orders.filter(o => o.status !== 'concluido').length * 1450).toLocaleString('pt-BR')}
+                          </span>
+                          <span className="text-[9px] font-mono text-amber-400 block">ESTIMATED WORK VALUES</span>
+                        </div>
+                        <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-white/50 group-hover:text-white transition-colors">
+                          <Coins size={18} />
+                        </div>
+                      </div>
+
+                    </div>
+
+                    {/* Recharts Grid */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+                      {/* Chart 1: Revenue & Projections */}
+                      <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4">
+                        <div className="text-left">
+                          <h3 className="text-xs font-mono font-black uppercase tracking-wider text-white">
+                            Revenue Growth & Margin Projections
+                          </h3>
+                          <p className="text-[10px] text-[#777777] font-mono">Bimonthly financial scaling metrics</p>
+                        </div>
+
+                        <div className="h-64 w-full">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart
+                              data={getChartsData}
+                              margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                            >
+                              <defs>
+                                <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="5%" stopColor="#ffffff" stopOpacity={0.15} />
+                                  <stop offset="95%" stopColor="#ffffff" stopOpacity={0} />
+                                </linearGradient>
+                                <linearGradient id="colorMargin" x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="5%" stopColor="#22c55e" stopOpacity={0.15} />
+                                  <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
+                                </linearGradient>
+                              </defs>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#222222" />
+                              <XAxis dataKey="month" stroke="#777777" style={{ fontSize: '10px', fontFamily: 'monospace' }} />
+                              <YAxis stroke="#777777" style={{ fontSize: '10px', fontFamily: 'monospace' }} />
+                              <Tooltip
+                                contentStyle={{ backgroundColor: '#0c0c0c', borderColor: '#222222', color: '#fff', fontSize: '11px', fontFamily: 'monospace' }}
+                              />
+                              <Legend wrapperStyle={{ fontSize: '10px', fontFamily: 'monospace', paddingTop: '10px' }} />
+                              <Area type="monotone" dataKey="revenue" name="Receita Bruta" stroke="#ffffff" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenue)" />
+                              <Area type="monotone" dataKey="margin" name="Margem de Lucro" stroke="#22c55e" strokeWidth={1.5} fillOpacity={1} fill="url(#colorMargin)" />
+                            </AreaChart>
+                          </ResponsiveContainer>
+                        </div>
+                      </div>
+
+                      {/* Chart 2: Services by Category */}
+                      <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4">
+                        <div className="text-left">
+                          <h3 className="text-xs font-mono font-black uppercase tracking-wider text-white">
+                            Operational Capacity by Engineering Domain
+                          </h3>
+                          <p className="text-[10px] text-[#777777] font-mono">Live pipelines mapped by technical specialty</p>
+                        </div>
+
+                        <div className="h-64 w-full">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart
+                              data={servicesByCategoryData}
+                              margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                            >
+                              <CartesianGrid strokeDasharray="3 3" stroke="#222222" />
+                              <XAxis dataKey="name" stroke="#777777" style={{ fontSize: '10px', fontFamily: 'monospace' }} />
+                              <YAxis stroke="#777777" style={{ fontSize: '10px', fontFamily: 'monospace' }} allowDecimals={false} />
+                              <Tooltip
+                                contentStyle={{ backgroundColor: '#0c0c0c', borderColor: '#222222', color: '#fff', fontSize: '11px', fontFamily: 'monospace' }}
+                              />
+                              <Bar dataKey="value" name="Atendimentos Ativos" fill="#ffffff" radius={[4, 4, 0, 0]}>
+                                {servicesByCategoryData.map((entry, index) => (
+                                  <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#ffffff' : '#777777'} />
+                                ))}
+                              </Bar>
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
+                      </div>
+
+                    </div>
+
+                    {/* Interactive Telemetry Grid */}
+                    <div className="space-y-4">
+                      <div className="text-left">
+                        <h3 className="text-xs font-mono font-black uppercase tracking-wider text-white flex items-center gap-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                          Sinais de Telemetria Interativa
+                        </h3>
+                        <p className="text-[10px] text-[#777777] font-mono">Passe o mouse sobre os painéis para obter feedback e varredura analítica ativa</p>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <AnimatedCard>
+                          <CardVisual>
+                            <Visual3
+                              mainColor="#ffffff"
+                              secondaryColor="#a3a3a3"
+                              badge1Text="+15.2% Estabilidade"
+                              badge2Text="99.8% Precisão"
+                              tooltipTitle="Osciloscópio & Calibrador"
+                              tooltipDesc="Monitoramento em tempo real de flutuações de sinal micro-eletrônico."
+                            />
+                          </CardVisual>
+                          <CardBody>
+                            <CardTitle>Calibração Eletrônica</CardTitle>
+                            <CardDescription>Rastreabilidade Inmetro em RF, tensão e capacitância</CardDescription>
+                          </CardBody>
+                        </AnimatedCard>
+
+                        <AnimatedCard>
+                          <CardVisual>
+                            <Visual3
+                              mainColor="#e5e5e5"
+                              secondaryColor="#737373"
+                              badge1Text="+18.7% Rigidez"
+                              badge2Text="0.01mm Tolerância"
+                              tooltipTitle="Geometria CAD 3D"
+                              tooltipDesc="Varredura poligonal e modelagem de peças complexas CAD."
+                            />
+                          </CardVisual>
+                          <CardBody>
+                            <CardTitle>Modelagem & Impressão 3D</CardTitle>
+                            <CardDescription>Prototipagem de alta fidelidade em resina e PLA</CardDescription>
+                          </CardBody>
+                        </AnimatedCard>
+
+                        <AnimatedCard>
+                          <CardVisual>
+                            <Visual3
+                              mainColor="#d4d4d8"
+                              secondaryColor="#52525b"
+                              badge1Text="-45ms Latência"
+                              badge2Text="100% SLA"
+                              tooltipTitle="Sincronização PLC"
+                              tooltipDesc="Análise de barramento e barreiras de segurança de rede."
+                            />
+                          </CardVisual>
+                          <CardBody>
+                            <CardTitle>Automação Industrial</CardTitle>
+                            <CardDescription>Integração de hardware, PLC e instrumentação robusta</CardDescription>
+                          </CardBody>
+                        </AnimatedCard>
+                      </div>
+                    </div>
+
+                    {/* Sub-Telemetry Health */}
+                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-mono text-green-400 font-bold uppercase flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                          INTELLIGENT TELEMETRY SYSTEM ACTIVE
+                        </span>
+                        <p className="text-xs text-[#777777] font-sans">
+                          All systems operating within acceptable temperature profiles. Automated calibration sweeps completed.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => triggerToast('Automated system recalibration triggered on cluster.')}
+                        className="border border-white/10 hover:bg-white/5 text-white font-mono text-[10px] font-bold uppercase px-4 py-2.5 rounded-xl transition-all cursor-pointer"
+                      >
+                        Recalibrate Channels
+                      </button>
+                    </div>
+
+                  </div>
+                )}
+
+                {/* ==================== SUB-TAB: CLIENTS ==================== */}
+                {adminSubTab === 'clients' && (
+                  <div className="space-y-6">
+
+                    {/* Search & Action bar */}
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+
+                      {/* Left: search filters */}
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="relative w-64">
+                          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777777]" size={12} />
+                          <input
+                            type="text"
+                            value={clientSearchTerm}
+                            onChange={(e) => setClientSearchTerm(e.target.value)}
+                            placeholder="Search clients..."
+                            className="w-full bg-[#111111] text-xs text-white border border-white/5 rounded-xl pl-9 pr-3 py-2 focus:border-white/20 focus:outline-none font-mono"
+                          />
+                        </div>
+
+                        <select
+                          value={clientStatusFilter}
+                          onChange={(e) => setClientStatusFilter(e.target.value as any)}
+                          className="bg-[#111111] text-[10px] text-[#777777] focus:text-white border border-white/5 rounded-xl px-3 py-2 focus:outline-none font-mono uppercase cursor-pointer"
+                        >
+                          <option value="all">All States</option>
+                          <option value="active">Active</option>
+                          <option value="inactive">Inactive</option>
+                        </select>
+                      </div>
+
+                      {/* Right: Add client toggle */}
+                      <button
+                        type="button"
+                        onClick={() => setShowAddClientForm(!showAddClientForm)}
+                        className="bg-white hover:bg-neutral-200 text-black px-4 py-2 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-lg"
+                      >
+                        {showAddClientForm ? <X size={13} /> : <Plus size={13} />}
+                        {showAddClientForm ? 'Close Register' : 'Register Client'}
+                      </button>
+
+                    </div>
+
+                    {/* Client Addition Form */}
+                    <AnimatePresence>
+                      {showAddClientForm && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="bg-[#111111] border border-white/10 rounded-2xl p-6 overflow-hidden text-xs"
+                        >
+                          <h3 className="font-mono text-xs font-black uppercase text-white mb-4 border-b border-white/5 pb-2">
+                            Register Client Peer (Firestore Connection)
+                          </h3>
+
+                          <form onSubmit={handleAddClient} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                            <div>
+                              <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">Full Name / Alias</label>
+                              <input
+                                type="text"
+                                required
+                                value={newClientInput.name}
+                                onChange={(e) => setNewClientInput({ ...newClientInput, name: e.target.value })}
+                                placeholder="Ex: Petrobras"
+                                className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-sans"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">Company Name</label>
+                              <input
+                                type="text"
+                                value={newClientInput.companyName}
+                                onChange={(e) => setNewClientInput({ ...newClientInput, companyName: e.target.value })}
+                                placeholder="Ex: Petróleo Brasileiro S.A."
+                                className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-sans"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">CNPJ / CPF</label>
+                              <input
+                                type="text"
+                                value={newClientInput.cnpj}
+                                onChange={(e) => setNewClientInput({ ...newClientInput, cnpj: e.target.value })}
+                                placeholder="Ex: 33.000.167/0001-01"
+                                className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-sans"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">Email Address</label>
+                              <input
+                                type="email"
+                                required
+                                value={newClientInput.email}
+                                onChange={(e) => setNewClientInput({ ...newClientInput, email: e.target.value })}
+                                placeholder="Ex: admin@empresa.com"
+                                className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-sans"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">Phone Contact</label>
+                              <input
+                                type="text"
+                                value={newClientInput.phone}
+                                onChange={(e) => setNewClientInput({ ...newClientInput, phone: e.target.value })}
+                                placeholder="Ex: (21) 3224-4400"
+                                className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-sans"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[9px] uppercase font-mono text-[#777777] block mb-1">System State</label>
+                              <select
+                                value={newClientInput.status}
+                                onChange={(e) => setNewClientInput({ ...newClientInput, status: e.target.value as any })}
+                                className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-white/35 font-mono uppercase cursor-pointer"
+                              >
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                              </select>
+                            </div>
+
+                            <div className="md:col-span-3 flex justify-end gap-3 pt-2">
+                              <button
+                                type="button"
+                                onClick={() => setShowAddClientForm(false)}
+                                className="border border-white/10 hover:bg-white/5 text-[#777777] hover:text-white px-4 py-2.5 rounded-xl font-mono uppercase text-[10px] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                className="bg-white hover:bg-neutral-200 text-black font-bold px-5 py-2.5 rounded-xl font-mono uppercase text-[10px] cursor-pointer"
+                              >
+                                Submit Client Profile
+                              </button>
+                            </div>
+
+                          </form>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Clients Directory Table */}
+                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="border-b border-white/5 text-[#777777] font-mono text-[9px] uppercase tracking-wider">
+                              <th className="py-3 font-semibold">Cód. Client</th>
+                              <th className="py-3 font-semibold">Client Name</th>
+                              <th className="py-3 font-semibold">CNPJ/CPF</th>
+                              <th className="py-3 font-semibold">Email & Phone</th>
+                              <th className="py-3 font-semibold text-center">Active Pipelines</th>
+                              <th className="py-3 font-semibold text-right">State</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/5 font-mono text-xs">
+                            {clientsList.filter(c => {
+                              const matchesSearch = c.name.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
+                                c.email.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
+                                c.cnpj.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
+                                c.id.toLowerCase().includes(clientSearchTerm.toLowerCase());
+                              const matchesStatus = clientStatusFilter === 'all' || c.status === clientStatusFilter;
+                              return matchesSearch && matchesStatus;
+                            }).map((c) => (
+                              <tr key={c.id} className="hover:bg-white/2 transition-colors">
+                                <td className="py-4 text-[#777777]">#{c.id.substring(0, 12)}</td>
+                                <td className="py-4 font-sans">
+                                  <span className="text-white font-bold block">{c.name}</span>
+                                  <span className="text-[10px] text-[#777777] block">{c.companyName}</span>
+                                </td>
+                                <td className="py-4 text-[#777777]">{c.cnpj}</td>
+                                <td className="py-4 font-sans text-[#777777]">
+                                  <span className="block text-white/95 text-[11px]">{c.email}</span>
+                                  <span className="block text-[10px]">{c.phone}</span>
+                                </td>
+                                <td className="py-4 text-center">
+                                  <span className="bg-white/5 border border-white/10 text-white font-mono font-bold text-[10px] px-2 py-1 rounded">
+                                    {orders.filter(o => o.client.toLowerCase() === c.name.toLowerCase()).length || c.projectsCount || 0} OS
+                                  </span>
+                                </td>
+                                <td className="py-4 text-right">
+                                  <div className="flex justify-end items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleClientStatus(c)}
+                                      className={`text-[8px] font-bold px-2 py-1 rounded border font-mono uppercase cursor-pointer ${c.status === 'active'
+                                          ? 'bg-green-500/10 text-green-400 border-green-500/20 hover:bg-green-500/20'
+                                          : 'bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20'
+                                        }`}
+                                    >
+                                      {c.status === 'active' ? 'ACTIVE' : 'INACTIVE'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveClient(c.id, c.name)}
+                                      className="p-1.5 text-[#777777] hover:text-red-400 hover:bg-white/5 rounded-lg transition-all cursor-pointer"
+                                      title="Archive Client"
+                                    >
+                                      <Trash2 size={13} />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                  </div>
+                )}
+
+                {/* ==================== SUB-TAB: LEDGER ==================== */}
+                {adminSubTab === 'ledger' && (
+                  <div className="space-y-6">
+
+                    {/* Search & Filter console */}
+                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-wrap items-center justify-between gap-4">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="relative w-64">
+                          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777777]" size={12} />
+                          <input
+                            type="text"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            placeholder="Search service orders..."
+                            className="w-full bg-[#050505] text-xs text-white border border-white/5 rounded-xl pl-9 pr-3 py-2 focus:border-white/20 focus:outline-none font-mono"
+                          />
+                        </div>
+
+                        <select
+                          value={orderFilter}
+                          onChange={(e) => setOrderFilter(e.target.value as any)}
+                          className="bg-[#050505] text-[10px] text-[#777777] focus:text-white border border-white/5 rounded-xl px-3 py-2 focus:outline-none font-mono uppercase cursor-pointer"
+                        >
+                          <option value="all">All States</option>
+                          <option value="execucao">In Repair</option>
+                          <option value="analise">Analysis</option>
+                          <option value="concluido">Ready</option>
+                          <option value="impedido">Blocked</option>
+                        </select>
+
+                        <select
+                          value={orderPriorityFilter}
+                          onChange={(e) => setOrderPriorityFilter(e.target.value as any)}
+                          className="bg-[#050505] text-[10px] text-[#777777] focus:text-white border border-white/5 rounded-xl px-3 py-2 focus:outline-none font-mono uppercase cursor-pointer"
+                        >
+                          <option value="all">All Priorities</option>
+                          <option value="high">High Priority</option>
+                          <option value="medium">Medium Priority</option>
+                          <option value="low">Low Priority</option>
+                        </select>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewOS({
+                            client: '',
+                            equipment: '',
+                            service: 'Troca de Tela',
+                            description: '',
+                            price: '',
+                            technician: 'Carlos Eduardo',
+                            status: 'execucao'
+                          });
+                          setShowNewOSModal(true);
+                        }}
+                        className="bg-white hover:bg-neutral-200 text-black px-4 py-2 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-lg"
+                      >
+                        <Plus size={13} /> Create Order
+                      </button>
+                    </div>
+
+                    {/* Ledger table */}
+                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="border-b border-white/5 text-[#777777] font-mono text-[9px] uppercase tracking-wider">
+                              <th className="py-3 font-semibold">OS ID</th>
+                              <th className="py-3 font-semibold">Client / Equipment</th>
+                              <th className="py-3 font-semibold">Project / Service</th>
+                              <th className="py-3 font-semibold text-center">Process Code</th>
+                              <th className="py-3 font-semibold">Priority</th>
+                              <th className="py-3 font-semibold">Progress</th>
+                              <th className="py-3 font-semibold">Responsible (Tech)</th>
+                              <th className="py-3 font-semibold">Operational Status</th>
+                              <th className="py-3 font-semibold text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/5 font-mono text-xs">
+                            {orders.filter(os => {
+                              const matchesFilter = orderFilter === 'all' || os.status === orderFilter;
+                              const matchesPriority = orderPriorityFilter === 'all' || (os.priority && os.priority.toLowerCase() === orderPriorityFilter);
+                              const matchesSearch = os.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                                os.project.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                                os.client.toLowerCase().includes(searchTerm.toLowerCase());
+                              return matchesFilter && matchesPriority && matchesSearch;
+                            }).map((os) => (
+                              <tr key={os.id} className="hover:bg-white/2 transition-colors">
+                                <td className="py-4 font-bold text-white">#{os.id}</td>
+                                <td className="py-4 font-sans">
+                                  <span className="text-white font-bold block">{os.client}</span>
+                                  <span className="text-[10px] text-[#777777] block">{os.description.split('.')[0]}</span>
+                                </td>
+                                <td className="py-4 font-sans text-white/90">
+                                  <span className="font-bold block">{os.project}</span>
+                                </td>
+                                <td className="py-4 text-center text-[#777777]">{os.startDate}</td>
+                                <td className="py-4">
+                                  <span className={`text-[8px] font-bold px-2 py-0.5 rounded border uppercase ${String(os.priority).toLowerCase() === 'high' || os.id === '1249'
+                                      ? 'bg-red-500/10 text-red-400 border-red-500/20'
+                                      : 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                                    }`}>
+                                    {os.priority || 'MEDIUM'}
+                                  </span>
+                                </td>
+                                <td className="py-4">
+                                  <div className="flex items-center gap-2.5 w-24">
+                                    <div className="w-full bg-black h-1.5 rounded-full overflow-hidden border border-white/5">
+                                      <div className="bg-white h-full" style={{ width: `${os.progress}%` }}></div>
+                                    </div>
+                                    <span className="text-[10px] text-white/95">{os.progress}%</span>
+                                  </div>
+                                </td>
+                                <td className="py-4">
+                                  <select
+                                    value={os.responsible?.name || 'Carlos Eduardo'}
+                                    onChange={(e) => handleResponsibleChange(os.id, e.target.value)}
+                                    className="bg-[#050505] text-[10px] text-white border border-white/10 rounded-lg px-2 py-1 focus:outline-none focus:border-white/20 font-mono uppercase cursor-pointer"
+                                  >
+                                    <option value="Carlos Eduardo">Carlos Eduardo</option>
+                                    <option value="Elias Vance">Elias Vance</option>
+                                    <option value="Barney Calhoun">Barney Calhoun</option>
+                                    <option value="Isaac Kleiner">Isaac Kleiner</option>
+                                  </select>
+                                </td>
+                                <td className="py-4">
+                                  <select
+                                    value={os.status}
+                                    onChange={(e) => handleOSStatusChange(os.id, e.target.value as any)}
+                                    className="bg-[#050505] text-[9px] text-white border border-white/10 rounded-lg px-2 py-1 focus:outline-none focus:border-white/20 font-mono uppercase cursor-pointer"
+                                  >
+                                    <option value="analise">Em análise</option>
+                                    <option value="execucao">Em execução</option>
+                                    <option value="aguardando_pagamento">Aguardando Pagamento</option>
+                                    <option value="concluido">Concluído</option>
+                                    <option value="impedido">Cancelada / Impedida</option>
+                                  </select>
+                                </td>
+                                <td className="py-4 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteOrder(os.id)}
+                                    className="p-1.5 text-[#777777] hover:text-red-400 hover:bg-white/5 rounded-lg transition-all cursor-pointer"
+                                    title="Excluir Ordem de Serviço"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                  </div>
+                )}
+
+              </div>
+            )}
+
+            {/* ====================================================
             TAB 8: 'new-request' (Engineering Wizard - Image 10)
             ==================================================== */}
-        {activeTab === 'new-request' && (
-          <div className="p-8 md:p-12 space-y-8 flex flex-col grow justify-between">
-            
-            {/* Header */}
-            <div className="text-left space-y-1">
-              <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">Step 01 // Service Selection</span>
-              <h2 className="text-lg md:text-xl font-mono font-black text-white uppercase tracking-tight">
-                ENGINEERING CATEGORY
-              </h2>
-              <p className="text-xs text-[#777777] font-sans">
-                Identify the primary domain for your request. This ensures precision routing to the correct specialized technical team within the GX ecosystem.
-              </p>
-            </div>
+            {activeTab === 'new-request' && (
+              <div className="p-8 md:p-12 space-y-8 flex flex-col grow justify-between">
 
-            {/* Selection Grid (3 Columns) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch my-6">
-              
-              {/* Category 1: Electronic (CAT-A1) */}
-              <button
-                type="button"
-                onClick={() => setSelectedWizardCategory('pcb')}
-                className={`p-8 rounded-2xl border text-left flex flex-col justify-between h-80 transition-all ${
-                  selectedWizardCategory === 'pcb' 
-                    ? 'bg-white text-black border-white shadow-xl' 
-                    : 'bg-[#111111] text-[#777777] border-white/5 hover:border-white/10 hover:text-white'
-                }`}
-              >
-                <div className="space-y-4">
-                  <div className={`p-3 rounded-xl border w-fit ${
-                    selectedWizardCategory === 'pcb' ? 'bg-black/5 border-black/10 text-black' : 'bg-white/5 border-white/5 text-[#777777]'
-                  }`}>
-                    <Cpu size={20} />
-                  </div>
-
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-mono uppercase block tracking-widest opacity-80">MODULE_01</span>
-                    <h3 className={`text-sm font-mono font-black uppercase tracking-tight ${
-                      selectedWizardCategory === 'pcb' ? 'text-black' : 'text-white'
-                    }`}>Electronic Repair (CAT-A1)</h3>
-                  </div>
+                {/* Header */}
+                <div className="text-left space-y-1">
+                  <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">Step 01 // Service Selection</span>
+                  <h2 className="text-lg md:text-xl font-mono font-black text-white uppercase tracking-tight">
+                    ENGINEERING CATEGORY
+                  </h2>
+                  <p className="text-xs text-[#777777] font-sans">
+                    Identify the primary domain for your request. This ensures precision routing to the correct specialized technical team within the GX ecosystem.
+                  </p>
                 </div>
 
-                <p className="text-xs leading-relaxed font-sans mt-4">
-                  PCB diagnostics, component-level soldering, firmware flashing, and micro-controller troubleshooting.
-                </p>
-              </button>
+                {/* Selection Grid (3 Columns) */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch my-6">
 
-              {/* Category 2: 3D CAD (CAT-M3) */}
-              <button
-                type="button"
-                onClick={() => setSelectedWizardCategory('cad')}
-                className={`p-8 rounded-2xl border text-left flex flex-col justify-between h-80 transition-all ${
-                  selectedWizardCategory === 'cad' 
-                    ? 'bg-white text-black border-white shadow-xl' 
-                    : 'bg-[#111111] text-[#777777] border-white/5 hover:border-white/10 hover:text-white'
-                }`}
-              >
-                <div className="space-y-4">
-                  <div className={`p-3 rounded-xl border w-fit ${
-                    selectedWizardCategory === 'cad' ? 'bg-black/5 border-black/10 text-black' : 'bg-white/5 border-white/5 text-[#777777]'
-                  }`}>
-                    <Laptop size={20} />
-                  </div>
+                  {/* Category 1: Electronic (CAT-A1) */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWizardCategory('pcb')}
+                    className={`p-8 rounded-2xl border text-left flex flex-col justify-between h-80 transition-all ${selectedWizardCategory === 'pcb'
+                        ? 'bg-white text-black border-white shadow-xl'
+                        : 'bg-[#111111] text-[#777777] border-white/5 hover:border-white/10 hover:text-white'
+                      }`}
+                  >
+                    <div className="space-y-4">
+                      <div className={`p-3 rounded-xl border w-fit ${selectedWizardCategory === 'pcb' ? 'bg-black/5 border-black/10 text-black' : 'bg-white/5 border-white/5 text-[#777777]'
+                        }`}>
+                        <Cpu size={20} />
+                      </div>
 
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-mono uppercase block tracking-widest opacity-80">MODULE_02</span>
-                    <h3 className={`text-sm font-mono font-black uppercase tracking-tight ${
-                      selectedWizardCategory === 'cad' ? 'text-black' : 'text-white'
-                    }`}>3D Modeling (CAT-M3)</h3>
-                  </div>
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-mono uppercase block tracking-widest opacity-80">MODULE_01</span>
+                        <h3 className={`text-sm font-mono font-black uppercase tracking-tight ${selectedWizardCategory === 'pcb' ? 'text-black' : 'text-white'
+                          }`}>Electronic Repair (CAT-A1)</h3>
+                      </div>
+                    </div>
+
+                    <p className="text-xs leading-relaxed font-sans mt-4">
+                      PCB diagnostics, component-level soldering, firmware flashing, and micro-controller troubleshooting.
+                    </p>
+                  </button>
+
+                  {/* Category 2: 3D CAD (CAT-M3) */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWizardCategory('cad')}
+                    className={`p-8 rounded-2xl border text-left flex flex-col justify-between h-80 transition-all ${selectedWizardCategory === 'cad'
+                        ? 'bg-white text-black border-white shadow-xl'
+                        : 'bg-[#111111] text-[#777777] border-white/5 hover:border-white/10 hover:text-white'
+                      }`}
+                  >
+                    <div className="space-y-4">
+                      <div className={`p-3 rounded-xl border w-fit ${selectedWizardCategory === 'cad' ? 'bg-black/5 border-black/10 text-black' : 'bg-white/5 border-white/5 text-[#777777]'
+                        }`}>
+                        <Laptop size={20} />
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-mono uppercase block tracking-widest opacity-80">MODULE_02</span>
+                        <h3 className={`text-sm font-mono font-black uppercase tracking-tight ${selectedWizardCategory === 'cad' ? 'text-black' : 'text-white'
+                          }`}>3D Modeling (CAT-M3)</h3>
+                      </div>
+                    </div>
+
+                    <p className="text-xs leading-relaxed font-sans mt-4">
+                      Parametric CAD design, rapid prototyping prep, structural analysis, and reverse engineering.
+                    </p>
+                  </button>
+
+                  {/* Category 3: Automation (CAT-R9) */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWizardCategory('auto')}
+                    className={`p-8 rounded-2xl border text-left flex flex-col justify-between h-80 transition-all ${selectedWizardCategory === 'auto'
+                        ? 'bg-white text-black border-white shadow-xl'
+                        : 'bg-[#111111] text-[#777777] border-white/5 hover:border-white/10 hover:text-white'
+                      }`}
+                  >
+                    <div className="space-y-4">
+                      <div className={`p-3 rounded-xl border w-fit ${selectedWizardCategory === 'auto' ? 'bg-black/5 border-black/10 text-black' : 'bg-white/5 border-white/5 text-[#777777]'
+                        }`}>
+                        <Terminal size={20} />
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-mono uppercase block tracking-widest opacity-80">MODULE_03</span>
+                        <h3 className={`text-sm font-mono font-black uppercase tracking-tight ${selectedWizardCategory === 'auto' ? 'text-black' : 'text-white'
+                          }`}>Automation (CAT-R9)</h3>
+                      </div>
+                    </div>
+
+                    <p className="text-xs leading-relaxed font-sans mt-4">
+                      PLC programming, robotic arm calibration, sensor integration arrays, and industrial IoT.
+                    </p>
+                  </button>
+
                 </div>
 
-                <p className="text-xs leading-relaxed font-sans mt-4">
-                  Parametric CAD design, rapid prototyping prep, structural analysis, and reverse engineering.
-                </p>
-              </button>
-
-              {/* Category 3: Automation (CAT-R9) */}
-              <button
-                type="button"
-                onClick={() => setSelectedWizardCategory('auto')}
-                className={`p-8 rounded-2xl border text-left flex flex-col justify-between h-80 transition-all ${
-                  selectedWizardCategory === 'auto' 
-                    ? 'bg-white text-black border-white shadow-xl' 
-                    : 'bg-[#111111] text-[#777777] border-white/5 hover:border-white/10 hover:text-white'
-                }`}
-              >
-                <div className="space-y-4">
-                  <div className={`p-3 rounded-xl border w-fit ${
-                    selectedWizardCategory === 'auto' ? 'bg-black/5 border-black/10 text-black' : 'bg-white/5 border-white/5 text-[#777777]'
-                  }`}>
-                    <Terminal size={20} />
+                {/* Bottom Bar Controls */}
+                <div className="bg-[#111111] border border-white/5 p-5 rounded-2xl flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-mono">
+                  <div className="flex gap-4 text-[#777777] uppercase text-[10px]">
+                    <span>Data_node: Established</span>
+                    <span>Latency: 12ms</span>
                   </div>
+                  <button
+                    onClick={() => {
+                      // Set initial preset equipment based on category
+                      let eq = 'Mainboard Alpha-1';
+                      if (selectedWizardCategory === 'cad') eq = 'Cylinder manifold assembly';
+                      if (selectedWizardCategory === 'auto') eq = 'Robotic actuator arm';
 
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-mono uppercase block tracking-widest opacity-80">MODULE_03</span>
-                    <h3 className={`text-sm font-mono font-black uppercase tracking-tight ${
-                      selectedWizardCategory === 'auto' ? 'text-black' : 'text-white'
-                    }`}>Automation (CAT-R9)</h3>
-                  </div>
+                      setNewOS(prev => ({
+                        ...prev,
+                        equipment: eq,
+                        service: selectedWizardCategory === 'pcb' ? 'Troca de Tela' : 'Limpeza Interna'
+                      }));
+                      setShowNewOSModal(true);
+                    }}
+                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded-lg font-bold uppercase cursor-pointer flex items-center gap-1.5"
+                  >
+                    INITIATE SPECS <ArrowRight size={13} />
+                  </button>
                 </div>
 
-                <p className="text-xs leading-relaxed font-sans mt-4">
-                  PLC programming, robotic arm calibration, sensor integration arrays, and industrial IoT.
-                </p>
-              </button>
-
-            </div>
-
-            {/* Bottom Bar Controls */}
-            <div className="bg-[#111111] border border-white/5 p-5 rounded-2xl flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-mono">
-              <div className="flex gap-4 text-[#777777] uppercase text-[10px]">
-                <span>Data_node: Established</span>
-                <span>Latency: 12ms</span>
               </div>
-              <button
-                onClick={() => {
-                  // Set initial preset equipment based on category
-                  let eq = 'Mainboard Alpha-1';
-                  if (selectedWizardCategory === 'cad') eq = 'Cylinder manifold assembly';
-                  if (selectedWizardCategory === 'auto') eq = 'Robotic actuator arm';
-
-                  setNewOS(prev => ({
-                    ...prev,
-                    equipment: eq,
-                    service: selectedWizardCategory === 'pcb' ? 'Troca de Tela' : 'Limpeza Interna'
-                  }));
-                  setShowNewOSModal(true);
-                }}
-                className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded-lg font-bold uppercase cursor-pointer flex items-center gap-1.5"
-              >
-                INITIATE SPECS <ArrowRight size={13} />
-              </button>
-            </div>
-
-          </div>
-        )}
+            )}
 
           </motion.div>
         </AnimatePresence>
@@ -5834,7 +5784,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => setShowNewOSModal(false)} />
 
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
@@ -5845,7 +5795,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   <h3 className="font-mono text-sm font-black uppercase text-white">Criar Nova Ordem de Serviço</h3>
                   <p className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">Atendimento de Entrada</p>
                 </div>
-                <button 
+                <button
                   onClick={() => setShowNewOSModal(false)}
                   className="text-[#777777] hover:text-white p-1 rounded-lg hover:bg-white/5 transition-all"
                 >
@@ -5854,12 +5804,12 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
               </div>
 
               <form onSubmit={handleCreateOS} className="space-y-4 text-xs font-sans">
-                
+
                 {/* Client Name */}
                 <div>
                   <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Nome do Cliente</label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     required
                     value={newOS.client}
                     onChange={(e) => setNewOS({ ...newOS, client: e.target.value })}
@@ -5872,8 +5822,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* Equipment */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Equipamento</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       required
                       value={newOS.equipment}
                       onChange={(e) => setNewOS({ ...newOS, equipment: e.target.value })}
@@ -5885,7 +5835,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* Service Category */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Serviço Pretendido</label>
-                    <select 
+                    <select
                       value={newOS.service}
                       onChange={(e) => setNewOS({ ...newOS, service: e.target.value })}
                       className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-white/35 font-mono uppercase cursor-pointer"
@@ -5903,7 +5853,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* Responsible Technician */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Técnico Responsável</label>
-                    <select 
+                    <select
                       value={newOS.technician}
                       onChange={(e) => setNewOS({ ...newOS, technician: e.target.value })}
                       className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-white/35 font-sans cursor-pointer"
@@ -5918,7 +5868,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* Initial Operational Status */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Status Inicial</label>
-                    <select 
+                    <select
                       value={newOS.status}
                       onChange={(e) => setNewOS({ ...newOS, status: e.target.value as any })}
                       className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-white/35 font-mono uppercase cursor-pointer"
@@ -5933,7 +5883,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                 {/* Problem Description */}
                 <div>
                   <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Relato do Problema / Observações</label>
-                  <textarea 
+                  <textarea
                     required
                     rows={3}
                     value={newOS.description}
@@ -5945,15 +5895,15 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
                 {/* Action buttons */}
                 <div className="pt-4 border-t border-white/5 flex justify-end gap-3 font-mono text-xs uppercase">
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={() => setShowNewOSModal(false)}
                     className="border border-white/10 hover:bg-white/5 text-[#777777] hover:text-white px-5 py-3 rounded-xl transition-colors"
                   >
                     Cancelar
                   </button>
-                  <button 
-                    type="submit" 
+                  <button
+                    type="submit"
                     className="bg-white text-black hover:bg-neutral-200 font-bold px-5 py-3 rounded-xl cursor-pointer"
                   >
                     Salvar e Registrar OS
@@ -5973,7 +5923,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
           <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => { setShowBudgetModal(false); setBudgetOrderId(null); }} />
 
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
@@ -5992,7 +5942,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                     S.O. Referência: {budgetOrderId ? formatOrderId(budgetOrderId) : ''}
                   </p>
                 </div>
-                <button 
+                <button
                   onClick={() => { setShowBudgetModal(false); setBudgetOrderId(null); }}
                   className="text-neutral-500 hover:text-white p-1 rounded-lg hover:bg-white/5 transition-all"
                 >
@@ -6006,7 +5956,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">
                     Descrição do Serviço & Justificativa de Valor
                   </label>
-                  <textarea 
+                  <textarea
                     required
                     rows={3}
                     value={budgetDescription}
@@ -6021,8 +5971,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">
                     Chave Pix (Destinatário Gateway)
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     required
                     value={budgetPixKey}
                     onChange={(e) => setBudgetPixKey(e.target.value)}
@@ -6036,11 +5986,11 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   <span className="text-[10px] font-mono text-neutral-300 uppercase tracking-widest block font-bold">
                     Adicionar Peças & Serviços Técnicos
                   </span>
-                  
+
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <div className="sm:col-span-8">
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         value={newItemDescription}
                         onChange={(e) => setNewItemDescription(e.target.value)}
                         placeholder="Ex: Conector USB-C S23 Original"
@@ -6048,8 +5998,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                       />
                     </div>
                     <div className="sm:col-span-4 flex gap-1.5">
-                      <input 
-                        type="number" 
+                      <input
+                        type="number"
                         value={newItemPrice}
                         onChange={(e) => setNewItemPrice(e.target.value === '' ? '' : Number(e.target.value))}
                         placeholder="R$ Valor"
@@ -6111,15 +6061,15 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
                 {/* Confirm Action Button */}
                 <div className="pt-4 border-t border-white/5 flex justify-end gap-3 font-mono text-xs uppercase">
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={() => { setShowBudgetModal(false); setBudgetOrderId(null); }}
                     className="border border-white/10 hover:bg-white/5 text-[#777777] hover:text-white px-5 py-3 rounded-xl transition-colors"
                   >
                     Cancelar
                   </button>
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     disabled={isSubmittingBudget}
                     onClick={handleConfirmBudget}
                     className="bg-white hover:bg-neutral-200 text-black font-bold px-5 py-3 rounded-xl cursor-pointer disabled:opacity-50"
@@ -6142,7 +6092,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => setShowNewInventoryModal(false)} />
 
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
@@ -6153,7 +6103,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   <h3 className="font-mono text-sm font-black uppercase text-white">Adicionar Peça ao Estoque</h3>
                   <p className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">Cadastro de Almoxarifado</p>
                 </div>
-                <button 
+                <button
                   onClick={() => setShowNewInventoryModal(false)}
                   className="text-[#777777] hover:text-white p-1 rounded-lg hover:bg-white/5 transition-all"
                 >
@@ -6165,8 +6115,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                 {/* Item Name */}
                 <div>
                   <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Designação do Componente / Nome</label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     required
                     value={newInventoryItem.name}
                     onChange={(e) => setNewInventoryItem({ ...newInventoryItem, name: e.target.value })}
@@ -6197,8 +6147,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* Price */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Preço Unitário</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       value={newInventoryItem.price}
                       onChange={(e) => setNewInventoryItem({ ...newInventoryItem, price: e.target.value })}
                       placeholder="Ex: R$ 1.250,00 ou Sob Consulta"
@@ -6211,8 +6161,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* Qty */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Quant. Inicial</label>
-                    <input 
-                      type="number" 
+                    <input
+                      type="number"
                       required
                       min={0}
                       value={newInventoryItem.qty}
@@ -6224,8 +6174,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* MinQty */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Alerta Mínimo</label>
-                    <input 
-                      type="number" 
+                    <input
+                      type="number"
                       required
                       min={0}
                       value={newInventoryItem.minQty}
@@ -6237,8 +6187,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* Location */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Prateleira/Gave</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       required
                       value={newInventoryItem.location}
                       onChange={(e) => setNewInventoryItem({ ...newInventoryItem, location: e.target.value })}
@@ -6250,15 +6200,15 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
                 {/* Action buttons */}
                 <div className="pt-4 border-t border-white/5 flex justify-end gap-3 font-mono text-xs uppercase">
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={() => setShowNewInventoryModal(false)}
                     className="border border-white/10 hover:bg-white/5 text-[#777777] hover:text-white px-5 py-3 rounded-xl transition-colors"
                   >
                     Cancelar
                   </button>
-                  <button 
-                    type="submit" 
+                  <button
+                    type="submit"
                     className="bg-white text-black hover:bg-neutral-200 font-bold px-5 py-3 rounded-xl cursor-pointer"
                   >
                     Adicionar Item
@@ -6278,7 +6228,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => { setShowEditInventoryModal(false); setEditingInventoryItem(null); }} />
 
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
@@ -6289,7 +6239,7 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   <h3 className="font-mono text-sm font-black uppercase text-white">Editar Item do Estoque</h3>
                   <p className="text-[9px] font-mono uppercase tracking-widest text-[#777777]">Referência: #{editingInventoryItem.id}</p>
                 </div>
-                <button 
+                <button
                   onClick={() => { setShowEditInventoryModal(false); setEditingInventoryItem(null); }}
                   className="text-[#777777] hover:text-white p-1 rounded-lg hover:bg-white/5 transition-all"
                 >
@@ -6301,8 +6251,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                 {/* Item Name */}
                 <div>
                   <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Designação do Componente / Nome</label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     required
                     value={editingInventoryItem.name}
                     onChange={(e) => setEditingInventoryItem({ ...editingInventoryItem, name: e.target.value })}
@@ -6332,8 +6282,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* Price */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Preço Unitário</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       value={editingInventoryItem.price}
                       onChange={(e) => setEditingInventoryItem({ ...editingInventoryItem, price: e.target.value })}
                       className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-white/35 font-sans font-semibold"
@@ -6345,8 +6295,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* Qty */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Quantidade em Estoque</label>
-                    <input 
-                      type="number" 
+                    <input
+                      type="number"
                       required
                       min={0}
                       value={editingInventoryItem.qty}
@@ -6358,8 +6308,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* MinQty */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Alerta Mínimo</label>
-                    <input 
-                      type="number" 
+                    <input
+                      type="number"
                       required
                       min={0}
                       value={editingInventoryItem.minQty}
@@ -6371,8 +6321,8 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
                   {/* Location */}
                   <div>
                     <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Prateleira/Gave</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       required
                       value={editingInventoryItem.location}
                       onChange={(e) => setEditingInventoryItem({ ...editingInventoryItem, location: e.target.value })}
@@ -6383,15 +6333,15 @@ export default function Dashboard({ onViewChange }: DashboardProps) {
 
                 {/* Action buttons */}
                 <div className="pt-4 border-t border-white/5 flex justify-end gap-3 font-mono text-xs uppercase">
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={() => { setShowEditInventoryModal(false); setEditingInventoryItem(null); }}
                     className="border border-white/10 hover:bg-white/5 text-[#777777] hover:text-white px-5 py-3 rounded-xl transition-colors"
                   >
                     Cancelar
                   </button>
-                  <button 
-                    type="submit" 
+                  <button
+                    type="submit"
                     className="bg-white text-black hover:bg-neutral-200 font-bold px-5 py-3 rounded-xl cursor-pointer"
                   >
                     Salvar Alterações

@@ -39,7 +39,7 @@ export default function AppRouter({ currentView, onViewChange }: AppRouterProps)
     case 'dashboard':
       return (
         <AdminRoute onViewChange={onViewChange}>
-          <Dashboard onViewChange={onViewChange} />
+          <Dashboard currentView={currentView} onViewChange={onViewChange} />
         </AdminRoute>
       );
 
