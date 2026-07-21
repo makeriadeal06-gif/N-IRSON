@@ -1,5 +1,5 @@
 /**
- * GX Services - Email Notification Service Alias
+ * NØIRSON System - Email Notification Service Alias
  * Re-exports the unified notificationService to guarantee backwards compatibility.
  */
 

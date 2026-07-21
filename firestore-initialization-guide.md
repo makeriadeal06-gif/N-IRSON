@@ -1,6 +1,6 @@
-# Guia de Configuração e Inicialização — Cloud Firestore (GX Services)
+# Guia de Configuração e Inicialização — Cloud Firestore (NØIRSON System)
 
-Este documento descreve a especificação de arquitetura de dados e o procedimento de inicialização (seeding) para o **Cloud Firestore** no sistema **GX Services**. A modelagem foi planejada em alinhamento rigoroso com as políticas de controle de acesso baseado em atributos (ABAC) e regras de validação declaradas em `firestore.rules`.
+Este documento descreve a especificação de arquitetura de dados e o procedimento de inicialização (seeding) para o **Cloud Firestore** no sistema **NØIRSON System**. A modelagem foi planejada em alinhamento rigoroso com as políticas de controle de acesso baseado em atributos (ABAC) e regras de validação declaradas em `firestore.rules`.
 
 ---
 
@@ -179,8 +179,8 @@ async function handleDatabaseBootstrap() {
 #### Usuários de Teste Provisionados
 O script insere perfis alinhados com os testes do Red Team do Firestore:
 1. **Administrador**: `makeriadeal06@gmail.com` (UID: `admin_user_id`)
-2. **Gerente**: `gerente@gxservices.com.br` (UID: `manager_user_id`)
-3. **Técnico**: `tecnico@gxservices.com.br` (UID: `technician_user_id`)
+2. **Gerente**: `gerente@noirson.com` (UID: `manager_user_id`)
+3. **Técnico**: `tecnico@noirson.com` (UID: `technician_user_id`)
 4. **Cliente**: `cliente@provedor.com.br` (UID: `client_user_id`)
 
 ---

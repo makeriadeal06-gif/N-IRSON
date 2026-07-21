@@ -573,7 +573,7 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
                         Pagar Agora (R$ {Number(order.budgetValue || 1250).toLocaleString('pt-BR', { minimumFractionDigits: 2 })})
                       </button>
                       <span className="text-[10px] font-mono text-purple-400/80">
-                        Pagamento oficial e verificado via gateway integrado GX
+                        Pagamento oficial e verificado via gateway integrado NØIRSON
                       </span>
                     </div>
                   </motion.div>
@@ -1237,7 +1237,7 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
                         </span>
                       </div>
                       <p className="text-xs text-neutral-400 font-light">
-                        Ordem de serviço aberta e integrada ao centro de operações GX.
+                        Ordem de serviço aberta e integrada ao centro de operações NØIRSON.
                       </p>
                     </div>
                   )}
@@ -1252,7 +1252,7 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
           <div className="relative flex items-center justify-center">
             {/* Glowing outer ring */}
             <div className="absolute inset-0 bg-white/2 rounded-full blur-md animate-pulse"></div>
-            {/* The circular floating button containing GX infinite logo symbol */}
+            {/* The circular floating button containing NØIRSON infinite logo symbol */}
             <div className="w-12 h-12 rounded-full border border-neutral-800 bg-neutral-950 flex items-center justify-center text-neutral-400 hover:text-white transition-all duration-300 shadow-xl shadow-black/90 z-10 hover:border-neutral-700 group">
               <Infinity size={20} className="group-hover:scale-110 transition-transform duration-300" />
             </div>
@@ -1337,7 +1337,7 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
                   {/* Mock QR Code */}
                   <div className="p-3 bg-white rounded-xl w-32 h-32 flex items-center justify-center border border-purple-500/20">
                     <img 
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(order.paymentQrCode || `00020126360014BR.GOV.BCB.PIX0114operacoes@gxservices.com.br5204000053039865407${Number(order.budgetValue || 1250).toFixed(2)}5802BR5911GX_SERVICES6007SALVADOR62070503***6304`)}`} 
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(order.paymentQrCode || `00020126360014BR.GOV.BCB.PIX0114operacoes@noirson.com5204000053039865407${Number(order.budgetValue || 1250).toFixed(2)}5802BR5911NOIRSON6007SALVADOR62070503***6304`)}`} 
                       alt="Pix QR Code" 
                       className="w-full h-full object-contain"
                     />
@@ -1351,13 +1351,13 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
                     <input
                       type="text"
                       readOnly
-                      value={order.paymentPixKey || `00020126360014BR.GOV.BCB.PIX0114operacoes@gxservices.com.br5204000053039865407${Number(order.budgetValue || 1250).toFixed(2)}`}
+                      value={order.paymentPixKey || `00020126360014BR.GOV.BCB.PIX0114operacoes@noirson.com5204000053039865407${Number(order.budgetValue || 1250).toFixed(2)}`}
                       className="flex-grow bg-white/2 border border-white/5 rounded-lg px-3 py-2 text-[10px] font-mono text-neutral-500 focus:outline-none text-ellipsis overflow-hidden"
                     />
                     <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard.writeText(order.paymentPixKey || `00020126360014BR.GOV.BCB.PIX0114operacoes@gxservices.com.br5204000053039865407${Number(order.budgetValue || 1250).toFixed(2)}`);
+                        navigator.clipboard.writeText(order.paymentPixKey || `00020126360014BR.GOV.BCB.PIX0114operacoes@noirson.com5204000053039865407${Number(order.budgetValue || 1250).toFixed(2)}`);
                         setPixCopied(true);
                         addToast({ title: 'Pix Copiado!', message: 'Chave Pix Copia e Cola salva na sua área de transferência.', type: 'info' });
                         setTimeout(() => setPixCopied(false), 3000);

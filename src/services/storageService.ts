@@ -9,7 +9,7 @@ export const storageService = {
       : `${sizeInKB} KB`;
 
     return {
-      url: `https://gxservices.storage.mock/${path}/${file.name}`,
+      url: `https://noirson.storage.mock/${path}/${file.name}`,
       name: file.name,
       size: sizeStr
     };

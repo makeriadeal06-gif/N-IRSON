@@ -116,7 +116,7 @@ export default function ServiceRequestModal({ isOpen, onClose, onViewChange, add
           if (companyVal.length >= 2) return companyVal;
           const nameVal = (user.fullName || user.name || '').trim();
           if (nameVal.length >= 2) return nameVal;
-          return 'Cliente GX';
+          return 'Cliente NØIRSON';
         })(),
         clientId: user.id,
         status: OrderStatus.ANALISE,
@@ -126,7 +126,7 @@ export default function ServiceRequestModal({ isOpen, onClose, onViewChange, add
         progress: 0,
         description: description.trim(),
         responsible: {
-          name: 'Suporte Técnico GX',
+          name: 'Suporte Técnico NØIRSON',
           role: 'Equipe de Engenharia',
           avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%231a1a1a'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E",
           quote: 'Recebemos sua solicitação! Nossa equipe técnica está avaliando a viabilidade e requisitos iniciais.'

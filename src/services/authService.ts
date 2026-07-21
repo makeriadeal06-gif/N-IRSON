@@ -146,7 +146,7 @@ export const authService = {
 
     const localFallbackProfile: UserProfile = {
       uid,
-      name: fallbackData?.name || 'Usuário GX',
+      name: fallbackData?.name || 'Usuário NØIRSON',
       email,
       role: targetRoleDefault,
       active: fallbackData?.active ?? true,
@@ -179,13 +179,13 @@ export const authService = {
           }).catch(err => console.error('Erro ao auto-atualizar papel de admin:', err));
         }
 
-        // Race condition guard: If the profile was created as 'Usuário GX' (the fallback name),
+        // Race condition guard: If the profile was created as 'Usuário NØIRSON' (the fallback name),
         // and we now have a better real name in fallbackData, update the name in the database.
         const fallbackName = fallbackData?.name;
         if (
           fallbackName &&
-          fallbackName !== 'Usuário GX' &&
-          (existingProfile.name === 'Usuário GX' || !existingProfile.name)
+          fallbackName !== 'Usuário NØIRSON' &&
+          (existingProfile.name === 'Usuário NØIRSON' || !existingProfile.name)
         ) {
           existingProfile.name = fallbackName;
           await this.updateProfile(uid, { name: fallbackName }).catch(err =>
@@ -217,7 +217,7 @@ export const authService = {
       }
 
       // 3. Create/save the profile
-      const name = fallbackData?.name || adminPreset?.name || 'Usuário GX';
+      const name = fallbackData?.name || adminPreset?.name || 'Usuário NØIRSON';
       
       let targetRole: UserRole = 'client';
       if (isOwnerEmail) {
@@ -249,7 +249,7 @@ export const authService = {
       try {
         await setDoc(docRef, userProfile);
       } catch (writeErr: any) {
-        console.warn('[GX Services - Auth] Permissão insuficiente ou erro ao salvar perfil no Firestore. Utilizando perfil local:', writeErr);
+        console.warn('[NØIRSON System - Auth] Permissão insuficiente ou erro ao salvar perfil no Firestore. Utilizando perfil local:', writeErr);
       }
       return userProfile;
     } catch (error: any) {
@@ -257,7 +257,7 @@ export const authService = {
                               error?.message?.includes('Missing or insufficient permissions') ||
                               String(error).includes('permissions');
       if (isPermissionErr) {
-        console.warn('[GX Services - Auth] Erro de permissão do Firestore. Usando fallback de perfil local:', error);
+        console.warn('[NØIRSON System - Auth] Erro de permissão do Firestore. Usando fallback de perfil local:', error);
         return localFallbackProfile;
       }
       console.error('Erro em ensureUserProfile:', error);
@@ -295,7 +295,7 @@ export const authService = {
 
       // Use the single centralized flow to ensure profile exists
       const profile = await this.ensureUserProfile(firebaseUser.uid, {
-        name: firebaseUser.displayName || 'Usuário GX',
+        name: firebaseUser.displayName || 'Usuário NØIRSON',
         email: cleanEmail,
         photoURL: firebaseUser.photoURL || '',
       });
@@ -334,7 +334,7 @@ export const authService = {
 
       // Use the single centralized flow to ensure profile exists
       const profile = await this.ensureUserProfile(firebaseUser.uid, {
-        name: firebaseUser.displayName || 'Usuário GX',
+        name: firebaseUser.displayName || 'Usuário NØIRSON',
         email: email,
         photoURL: firebaseUser.photoURL || '',
       });

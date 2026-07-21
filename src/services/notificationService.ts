@@ -1,22 +1,21 @@
 /**
- * GX Services - Notification & Email Transactional Service
+ * NØIRSON System - Notification & Email Transactional Service
  * Integrates with Resend API using custom, highly styled templates.
- * Ensures structural resilience by allowing execution to continue if Resend fails.
  */
 
-import { resendClient } from './resend';
 import { ClientRepository, UserRepository, OrderRepository } from '../repositories';
 import { Notification } from '../types';
 import { NotificationService } from './domainServices';
 import { NotificationType } from '../enums';
 
-// Visual identity design system parameters
-const BRAND_COLOR = '#2563eb'; // Deep Blue primary accent
-const DARK_BG = '#0b0b0d';     // Background Deep Dark Grey
-const CARD_BG = '#16161a';     // Secondary Graphite Grey
-const TEXT_COLOR = '#e4e4e7';  // Light neutral body text
-const MUTED_TEXT = '#a1a1aa';  // Darker gray muted text
+const BRAND_COLOR = '#2563eb';
+const DARK_BG = '#0b0b0d';
+const CARD_BG = '#16161a';
+const TEXT_COLOR = '#e4e4e7';
+const MUTED_TEXT = '#a1a1aa';
 const WHITE = '#ffffff';
+
+const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || 'makeriadeal06@gmail.com';
 
 /**
  * Generates the master email HTML layout wrapping template contents.
@@ -35,7 +34,7 @@ function getEmailLayout(title: string, contentHtml: string): string {
         <!-- Header -->
         <div style="text-align: center; margin-bottom: 30px;">
           <div style="font-size: 24px; font-weight: 800; letter-spacing: 0.1em; color: ${WHITE}; text-transform: uppercase;">
-            GX<span style="color: ${BRAND_COLOR};">SERVICES</span>
+            NØIRSON<span style="color: ${BRAND_COLOR};"> SYSTEM</span>
           </div>
         </div>
 
@@ -75,7 +74,7 @@ function getWelcomeEmailHtml(userName: string): string {
     </p>
     
     <div style="text-align: center; margin: 30px 0;">
-      <a href="https://gxservice.com/portal" target="_blank" rel="noreferrer" style="display: inline-block; background-color: ${WHITE}; color: #000000; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
+      <a href="https://noirson.com/portal" target="_blank" rel="noreferrer" style="display: inline-block; background-color: ${WHITE}; color: #000000; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
         Acessar Plataforma
       </a>
     </div>
@@ -117,7 +116,7 @@ function getOrderStatusUpdateHtml(orderId: string, projectName: string, statusLa
     </p>
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="https://gxservice.com/portal" target="_blank" rel="noreferrer" style="display: inline-block; background-color: ${WHITE}; color: #000000; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
+      <a href="https://noirson.com/portal" target="_blank" rel="noreferrer" style="display: inline-block; background-color: ${WHITE}; color: #000000; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
         Acessar Área do Cliente
       </a>
     </div>
@@ -183,7 +182,7 @@ function getAdminNewOrderHtml(orderId: string, clientName: string, date: string)
     </div>
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="https://gxservice.com/dashboard" target="_blank" rel="noreferrer" style="display: inline-block; background-color: ${WHITE}; color: #000000; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
+      <a href="https://noirson.com/dashboard" target="_blank" rel="noreferrer" style="display: inline-block; background-color: ${WHITE}; color: #000000; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
         Abrir Dashboard
       </a>
     </div>
@@ -285,142 +284,97 @@ export const notificationService = {
    * TRANSACTIONAL EMAIL INFRASTRUCTURE (RESEND)
    */
   async sendEmail(options: { to: string; subject: string; html: string }): Promise<void> {
-    try {
-      if (!resendClient) {
-        console.log(`Resend client bypass active. Log output targeted to: ${options.to}`);
-        return;
-      }
-
-      // Avoid sending to mock or non-existent domains which will inevitably fail on Resend
-      const emailLower = options.to.toLowerCase();
-      const isMockEmail = emailLower.endsWith('@exemplo.com') || 
-                          emailLower.endsWith('@example.com') || 
-                          emailLower.endsWith('@test.com') || 
-                          emailLower.endsWith('@mock.com') ||
-                          emailLower.endsWith('@temp.com') ||
-                          options.to === 'default-user' ||
-                          !options.to.includes('@');
-
-      if (isMockEmail) {
-        console.log(`[Resend Bypassed] Simulating transactional email to mock user/domain: ${options.to}`);
-        return;
-      }
-
-      const fromEmail = import.meta.env.VITE_RESEND_FROM_EMAIL || 'onboarding@resend.dev';
-      const fromSender = `NØIRSON <${fromEmail}>`;
-
-      // Since Resend is an HTTP-based backend API without CORS support for web browsers,
-      // client-side calls will inevitably be blocked by browser CORS restrictions.
-      // We wrap the call in an absolute safety block, and log a friendly simulation message
-      // on failure rather than allowing it to raise any alarming application errors.
-      const response = await resendClient.emails.send({
-        from: fromSender,
-        to: [options.to],
+    const response = await fetch('/api/send-email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        to: options.to,
         subject: options.subject,
         html: options.html,
-      });
+      }),
+    });
 
-      if (response?.error) {
-        console.log(`[Resend Info] Simulated sending to ${options.to} (Response code: ${response.error.name || 'unresolved'})`);
-      } else {
-        console.log(`[Resend Success] Email sent via Resend API to: ${options.to}`);
+    if (!response.ok) {
+      let errorBody: any;
+      try {
+        errorBody = await response.json();
+      } catch {
+        errorBody = { error: `HTTP ${response.status}` };
       }
-    } catch (err) {
-      console.log(`[Resend Sandbox Bypass] Simulated sending email to ${options.to} (Subject: "${options.subject}")`);
+      console.error(`[Resend Error] Failed to send email to ${options.to}:`, JSON.stringify(errorBody));
+      throw new Error(errorBody?.error || `Failed to send email (HTTP ${response.status})`);
     }
+
+    console.log(`[Resend Success] Email sent to ${options.to}`);
   },
 
   /**
    * 1) Welcome / Registration Email Notification
    */
   async sendWelcomeEmail(userEmail: string, userName: string): Promise<void> {
-    try {
-      const htmlContent = getWelcomeEmailHtml(userName);
-      await this.sendEmail({
-        to: userEmail,
-        subject: 'Bem-vindo ao NØIRSON!',
-        html: htmlContent,
-      });
-    } catch (error) {
-      console.warn('Welcome email execution bypassed due to rendering error:', error);
-    }
+    const htmlContent = getWelcomeEmailHtml(userName);
+    await this.sendEmail({
+      to: userEmail,
+      subject: 'Bem-vindo ao NØIRSON!',
+      html: htmlContent,
+    });
   },
 
   /**
    * 2) OS Order Status Update Email Notification
    */
   async sendOrderStatusUpdateEmail(orderId: string, status: string, message?: string): Promise<void> {
-    try {
-      const order = await OrderRepository.getById(orderId);
-      if (!order) return;
+    const order = await OrderRepository.getById(orderId);
+    if (!order) return;
 
-      const clientInfo = await getEmailForClient(order.clientId);
-      if (!clientInfo || !clientInfo.email) return;
+    const clientInfo = await getEmailForClient(order.clientId);
+    if (!clientInfo || !clientInfo.email) return;
 
-      const { email, name } = clientInfo;
-      const friendlyStatus = STATUS_LABELS[status.toLowerCase()] || status;
+    const { email, name } = clientInfo;
+    const friendlyStatus = STATUS_LABELS[status.toLowerCase()] || status;
 
-      const htmlContent = getOrderStatusUpdateHtml(
-        orderId,
-        order.project,
-        friendlyStatus,
-        message,
-        name
-      );
+    const htmlContent = getOrderStatusUpdateHtml(orderId, order.project, friendlyStatus, message, name);
 
-      await this.sendEmail({
-        to: email,
-        subject: `[Atualização OS] #${orderId} - Novo Status: ${friendlyStatus}`,
-        html: htmlContent,
-      });
-    } catch (error) {
-      console.warn('Order status notification execution bypassed due to rendering error:', error);
-    }
+    await this.sendEmail({
+      to: email,
+      subject: `[Atualização OS] #${orderId} - Novo Status: ${friendlyStatus}`,
+      html: htmlContent,
+    });
   },
 
   /**
    * 3) Chat Messages Email Notification
    */
   async sendNewChatMessageEmail(senderId: string, receiverId: string): Promise<void> {
-    try {
-      const senderProfile = await UserRepository.getById(senderId);
-      const isSenderAdmin = senderProfile?.role === 'admin' || senderProfile?.email === 'makeriadeal06@gmail.com';
+    const senderProfile = await UserRepository.getById(senderId);
+    const isSenderAdmin = senderProfile?.role === 'admin' || senderProfile?.email === ADMIN_EMAIL;
 
-      if (isSenderAdmin) {
-        // Admin sent a message to the Client receiver
-        const clientProfile = await UserRepository.getById(receiverId);
-        if (clientProfile && clientProfile.email) {
-          const htmlContent = getChatNotificationHtml(
-            clientProfile.name || 'Cliente',
-            senderProfile?.name || 'Suporte',
-            true
-          );
-
-          await this.sendEmail({
-            to: clientProfile.email,
-            subject: '[NØIRSON] Você tem uma nova mensagem',
-            html: htmlContent,
-          });
-        }
-      } else {
-        // Client sent a message to the Admin
-        const adminEmail = 'makeriadeal06@gmail.com';
-        const senderName = senderProfile?.name || 'Cliente';
-
+    if (isSenderAdmin) {
+      const clientProfile = await UserRepository.getById(receiverId);
+      if (clientProfile && clientProfile.email) {
         const htmlContent = getChatNotificationHtml(
-          'Administrador',
-          senderName,
-          false
+          clientProfile.name || 'Cliente',
+          senderProfile?.name || 'Suporte',
+          true
         );
 
         await this.sendEmail({
-          to: adminEmail,
-          subject: `[Nova Mensagem] de ${senderName}`,
+          to: clientProfile.email,
+          subject: '[NØIRSON] Você tem uma nova mensagem',
           html: htmlContent,
         });
       }
-    } catch (error) {
-      console.warn('Chat notification email execution bypassed due to rendering error:', error);
+    } else {
+      const senderName = senderProfile?.name || 'Cliente';
+      const htmlContent = getChatNotificationHtml('Administrador', senderName, false);
+
+      await this.sendEmail({
+        to: ADMIN_EMAIL,
+        subject: `[Nova Mensagem] de ${senderName}`,
+        html: htmlContent,
+      });
     }
   },
 
@@ -428,18 +382,13 @@ export const notificationService = {
    * 4) Administrative OS Alert Notification
    */
   async sendAdminNewOrderEmail(orderId: string, clientName: string, date: string): Promise<void> {
-    try {
-      const adminEmail = 'makeriadeal06@gmail.com';
-      const htmlContent = getAdminNewOrderHtml(orderId, clientName, date);
+    const htmlContent = getAdminNewOrderHtml(orderId, clientName, date);
 
-      await this.sendEmail({
-        to: adminEmail,
-        subject: `[Nova OS] Pedido #${orderId} de ${clientName}`,
-        html: htmlContent,
-      });
-    } catch (error) {
-      console.warn('Admin new order email execution bypassed due to rendering error:', error);
-    }
+    await this.sendEmail({
+      to: ADMIN_EMAIL,
+      subject: `[Nova OS] Pedido #${orderId} de ${clientName}`,
+      html: htmlContent,
+    });
   }
 };
 

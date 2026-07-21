@@ -1,5 +1,5 @@
 /**
- * GX Services - Project Service Adapter
+ * NØIRSON System - Project Service Adapter
  * Bridges presentation code with the new Domain ProjectService and Repository Layer.
  */
 

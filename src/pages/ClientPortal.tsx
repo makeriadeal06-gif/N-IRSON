@@ -42,8 +42,8 @@ export default function ClientPortal({ onViewChange }: ClientPortalProps) {
         let filtered = allOrders.filter(
           (o) => {
             // Enforce that we do not match against empty or default fallback names
-            const hasValidName = user.name && user.name.trim() !== '' && user.name !== 'Usuário GX';
-            const hasValidFullName = user.fullName && user.fullName.trim() !== '' && user.fullName !== 'Usuário GX';
+            const hasValidName = user.name && user.name.trim() !== '' && user.name !== 'Usuário NØIRSON';
+            const hasValidFullName = user.fullName && user.fullName.trim() !== '' && user.fullName !== 'Usuário NØIRSON';
             const hasValidCompany = user.clientCompany && user.clientCompany.trim() !== '' && 
                                      user.clientCompany !== 'Cliente' && user.clientCompany !== 'Cliente Corporativo';
 

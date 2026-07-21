@@ -1,5 +1,5 @@
 /**
- * GX Services - Domain/Firestore Mapper Layer
+ * NØIRSON System - Domain/Firestore Mapper Layer
  * Translates Firestore documents (handling Timestamps and raw structures) to typed Domain entities,
  * and Domain entities back to clean Firestore write payloads.
  */
@@ -17,7 +17,8 @@ import {
   AuditLog,
   Settings,
   Order,
-  TimelineItem
+  TimelineItem,
+  InstitutionalContent
 } from '../entities';
 import {
   UserRole,
@@ -462,6 +463,27 @@ export const SettingsMapper = {
       telemetryOptIn: domain.telemetryOptIn,
       theme: domain.theme,
       language: domain.language,
+      updatedAt: mapDate(domain.updatedAt),
+    });
+  }
+};
+
+export const InstitutionalContentMapper = {
+  toDomain(raw: Record<string, any>, id: string): InstitutionalContent {
+    return {
+      id,
+      type: (raw.type as InstitutionalContent['type']) || 'project_01',
+      url: raw.url || '',
+      label: raw.label || '',
+      updatedAt: mapDateToString(raw.updatedAt),
+    };
+  },
+
+  toFirestore(domain: InstitutionalContent): Record<string, any> {
+    return deepCleanUndefined({
+      type: domain.type,
+      url: domain.url,
+      label: domain.label,
       updatedAt: mapDate(domain.updatedAt),
     });
   }

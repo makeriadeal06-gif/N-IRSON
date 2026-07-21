@@ -12,6 +12,7 @@ import { useToast } from '../hooks/useToast';
 import { GooeyText } from '../components/ui/gooey-text';
 import TestimonialsSection from '../sections/TestimonialsSection';
 import { orderService } from '../services/orderService';
+import { useInstitutionalContent } from '../utils/institutionalContent';
 
 interface LandingPageProps {
   onViewChange: (view: AppView) => void;
@@ -29,6 +30,8 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
   const [hoveredComp, setHoveredComp] = useState<number | null>(null);
   const [hoveredService, setHoveredService] = useState<number | null>(null);
   const [hoveredProject, setHoveredProject] = useState<number | null>(null);
+
+  const institutionalContent = useInstitutionalContent();
 
   // Featured projects dynamic state and details modal state
   const [dbCaseStudies, setDbCaseStudies] = useState<any[]>([]);
@@ -74,7 +77,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
     loadFeaturedProjects();
   }, []);
 
-  // Core Competencies Matrix items (Por que escolher o GX Service)
+  // Core Competencies Matrix items (Por que escolher o NØIRSON)
   const coreCompetencies = [
     {
       module: 'DIFERENCIAL 01',
@@ -282,13 +285,13 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
         SYS.LOC // LAT_55_N // ELEV_99
       </div>
       <div className="absolute top-10 right-10 text-[9px] font-mono text-neutral-500 select-none tracking-widest hidden lg:block uppercase">
-        REF_GRID: GX_STABLE_V4
+        REF_GRID: NOIRSON_STABLE_V1
       </div>
 
       <div className="absolute top-[120vh] left-1/4 w-[600px] h-[600px] bg-white/2 rounded-full blur-[140px] pointer-events-none"></div>
 
       {/* ====================================================
-          ABOUT US SECTION (Sobre o GX Service)
+          ABOUT US SECTION (Sobre o NØIRSON)
           ==================================================== */}
       <section id="about-section" className="py-28 px-6 md:px-12 border-t border-white/5 bg-[#050505] relative z-10">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-white/[0.01] rounded-full blur-[140px] pointer-events-none"></div>
@@ -561,6 +564,18 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                 <div className={`absolute -right-20 -top-20 w-48 h-48 bg-gradient-to-br ${project.imageGlow} rounded-full blur-2xl opacity-60 group-hover:scale-125 transition-transform duration-500 pointer-events-none`}></div>
 
                 <div className="space-y-6 relative z-10">
+
+                  {/* Project image from institutional content */}
+                  {institutionalContent[`project_0${idx + 1}`] && (
+                    <div className="w-full rounded-xl overflow-hidden">
+                      <img
+                        src={institutionalContent[`project_0${idx + 1}`]}
+                        alt={project.title}
+                        className="w-full h-36 object-cover"
+                      />
+                    </div>
+                  )}
+
                   {/* Top identifier & tag */}
                   <div className="flex justify-between items-center">
                     <span className="font-mono text-[9px] text-[#555] font-bold tracking-widest">{project.id}</span>

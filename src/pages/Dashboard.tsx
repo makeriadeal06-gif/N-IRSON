@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../hooks/useAuth';
 import {
-  LayoutDashboard, ClipboardList, Users, Wrench, Package, Coins, BarChart3, Settings,
+  LayoutDashboard, ClipboardList, Users, Wrench, Package, Coins, BarChart3, Settings, Menu,
   Search, Bell, Plus, ChevronDown, Calendar, Smartphone, Laptop, BatteryCharging, Cpu, Wind, Terminal,
   ArrowRight, ArrowLeft, Filter, Edit, Trash2, Download, AlertTriangle, CheckCircle2, MessageSquare, RefreshCw, X, User, Star,
   Send, Shield, Zap, Circle, Check, ChevronRight, FileText, Lock, Volume2, LogOut, Clock, Minus,
@@ -21,6 +21,7 @@ import { clientService } from '../services/clientService';
 import { UserRepository } from '../repositories';
 import { emailNotificationService } from '../services/emailNotificationService';
 import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
+import InstitutionalContentSettings from '../components/admin/InstitutionalContentSettings';
 
 import { db } from '../services/firebase';
 import { collection, query, onSnapshot, doc, setDoc, deleteDoc, where, updateDoc } from 'firebase/firestore';
@@ -114,7 +115,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
   const [budgetItems, setBudgetItems] = useState<{ description: string; price: number }[]>([]);
   const [newItemDescription, setNewItemDescription] = useState('');
   const [newItemPrice, setNewItemPrice] = useState<number | ''>('');
-  const [budgetPixKey, setBudgetPixKey] = useState('operacoes@gxservices.com.br');
+  const [budgetPixKey, setBudgetPixKey] = useState('operacoes@noirson.com');
   const [isSubmittingBudget, setIsSubmittingBudget] = useState(false);
 
   // Real-time UTC Clock State
@@ -137,6 +138,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
   const [activeTab, setActiveTab] = useState<'dashboard' | 'clients' | 'orders' | 'projects' | 'files' | 'reports' | 'users' | 'configuracoes' | 'new-request' | 'analytics' | 'messaging' | 'estoque' | 'financeiro'>('dashboard');
   const [financeSubTab, setFinanceSubTab] = useState<'geral' | 'local'>('geral');
   const [sidebarMinimized, setSidebarMinimized] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const [hoveredAtividade, setHoveredAtividade] = useState(false);
 
@@ -1685,7 +1687,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
       setBudgetItems([]);
       setNewItemDescription('');
       setNewItemPrice('');
-      setBudgetPixKey('operacoes@gxservices.com.br');
+      setBudgetPixKey('operacoes@noirson.com');
       setShowBudgetModal(true);
       return;
     }
@@ -1749,7 +1751,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
     setIsSubmittingBudget(true);
     try {
       const totalValue = budgetItems.reduce((acc, item) => acc + item.price, 0);
-      const generatedPixCopiaCola = `00020126360014BR.GOV.BCB.PIX0114${budgetPixKey}5204000053039865407${totalValue.toFixed(2)}5802BR5911GX_SERVICES6007SALVADOR62070503***6304`;
+      const generatedPixCopiaCola = `00020126360014BR.GOV.BCB.PIX0114${budgetPixKey}5204000053039865407${totalValue.toFixed(2)}5802BR5911NOIRSON6007SALVADOR62070503***6304`;
 
       // 1. Update the order in firestore
       await orderService.updateOrderBudget(budgetOrderId, {
@@ -1935,20 +1937,19 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
 
   const activeThread = threads.find(t => t.id === activeThreadId) || threads[0];
 
-  return (
-    <div className={`min-h-screen bg-[#030303] text-white flex flex-col md:flex-row w-full font-sans antialiased selection:bg-white/10 selection:text-white ${interfaceScaling === 'compact' ? 'text-xs' : interfaceScaling === 'enhanced' ? 'text-base' : 'text-sm'}`}>
+  const closeMobileSidebar = () => setMobileSidebarOpen(false);
 
-      {/* ====================================================
-          SIDEBAR NAVIGATION (04 • DASHBOARD ADMIN SPEC)
-          ==================================================== */}
-      <aside className={`w-full ${sidebarMinimized ? 'md:w-20' : 'md:w-72'} bg-[#09090b]/95 backdrop-blur-xl border-b md:border-b-0 md:border-r border-neutral-900/60 flex flex-col justify-between shrink-0 select-none z-10 transition-all duration-300`}>
-        <div className={`space-y-6 ${sidebarMinimized ? 'p-4 flex flex-col items-center' : 'p-6'}`}>
+  const renderSidebarContent = (inDrawer: boolean) => {
+    const minimized = !inDrawer && sidebarMinimized;
+    return (
+      <div className="flex flex-col h-full bg-[#09090b]/95 backdrop-blur-xl">
+        <div className={`space-y-6 ${minimized ? 'p-4 flex flex-col items-center' : 'p-6'}`}>
 
           {/* Logo Header matching Image 4 */}
-          <div className={`flex items-center w-full ${sidebarMinimized ? 'justify-center' : 'justify-between'} pb-2`}>
-            {!sidebarMinimized && (
+          <div className={`flex items-center w-full ${minimized ? 'justify-center' : 'justify-between'} pb-2`}>
+            {!minimized && (
               <div
-                onClick={() => onViewChange('landing')}
+                onClick={() => { onViewChange('landing'); if (inDrawer) closeMobileSidebar(); }}
                 className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-all duration-200"
               >
                 <span className="font-sans text-3xl font-black tracking-widest text-white">
@@ -1956,13 +1957,21 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                 </span>
               </div>
             )}
-            {/* Hamburger icon like in mockup */}
-            <button
-              onClick={() => setSidebarMinimized(!sidebarMinimized)}
-              className="text-neutral-400 hover:text-white p-1 transition-colors cursor-pointer"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg>
-            </button>
+            {inDrawer ? (
+              <button
+                onClick={closeMobileSidebar}
+                className="text-neutral-400 hover:text-white p-1 transition-colors cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            ) : (
+              <button
+                onClick={() => setSidebarMinimized(!sidebarMinimized)}
+                className="text-neutral-400 hover:text-white p-1 transition-colors cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg>
+              </button>
+            )}
           </div>
 
           {/* Nav Links in Portuguese exactly as shown in Image 4 */}
@@ -1970,15 +1979,15 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
 
             {/* Dashboard Tab */}
             <button
-              onClick={() => setActiveTab('dashboard')}
+              onClick={() => { setActiveTab('dashboard'); if (inDrawer) closeMobileSidebar(); }}
               title="Dashboard"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'dashboard'
+              className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'dashboard'
                   ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
                 }`}
             >
               <LayoutDashboard size={14} className="opacity-80" />
-              {!sidebarMinimized && <span>Dashboard</span>}
+              {!minimized && <span>Dashboard</span>}
             </button>
 
             {/* Clientes Tab */}
@@ -1986,54 +1995,55 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
               onClick={() => {
                 setActiveTab('clients');
                 setAdminSubTab('clients');
+                if (inDrawer) closeMobileSidebar();
               }}
               title="Clientes"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'clients'
+              className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'clients'
                   ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
                 }`}
             >
               <Users size={14} className="opacity-80" />
-              {!sidebarMinimized && <span>Clientes</span>}
+              {!minimized && <span>Clientes</span>}
             </button>
 
             {/* Ordens de Serviço Tab */}
             <button
-              onClick={() => setActiveTab('orders')}
+              onClick={() => { setActiveTab('orders'); if (inDrawer) closeMobileSidebar(); }}
               title="Ordens de Serviço"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'orders'
+              className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'orders'
                   ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
                 }`}
             >
               <FileText size={14} className="opacity-80" />
-              {!sidebarMinimized && <span>Ordens de Serviço</span>}
+              {!minimized && <span>Ordens de Serviço</span>}
             </button>
 
             {/* Projetos Tab */}
             <button
-              onClick={() => setActiveTab('projects')}
+              onClick={() => { setActiveTab('projects'); if (inDrawer) closeMobileSidebar(); }}
               title="Projetos"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'projects'
+              className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'projects'
                   ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
                 }`}
             >
               <ClipboardList size={14} className="opacity-80" />
-              {!sidebarMinimized && <span>Projetos</span>}
+              {!minimized && <span>Projetos</span>}
             </button>
 
             {/* Arquivos Tab */}
             <button
-              onClick={() => setActiveTab('files')}
+              onClick={() => { setActiveTab('files'); if (inDrawer) closeMobileSidebar(); }}
               title="Arquivos"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'files'
+              className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'files'
                   ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
                 }`}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-80"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-              {!sidebarMinimized && <span>Arquivos</span>}
+              {!minimized && <span>Arquivos</span>}
             </button>
 
             {/* Relatórios Tab */}
@@ -2041,71 +2051,72 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
               onClick={() => {
                 setActiveTab('reports');
                 setAdminSubTab('overview');
+                if (inDrawer) closeMobileSidebar();
               }}
               title="Relatórios"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'reports'
+              className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'reports'
                   ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
                 }`}
             >
               <BarChart3 size={14} className="opacity-80" />
-              {!sidebarMinimized && <span>Relatórios</span>}
+              {!minimized && <span>Relatórios</span>}
             </button>
 
             {/* Usuários Tab */}
             <button
-              onClick={() => setActiveTab('users')}
+              onClick={() => { setActiveTab('users'); if (inDrawer) closeMobileSidebar(); }}
               title="Usuários"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'users'
+              className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'users'
                   ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
                 }`}
             >
               <User size={14} className="opacity-80" />
-              {!sidebarMinimized && <span>Usuários</span>}
+              {!minimized && <span>Usuários</span>}
             </button>
 
             {/* Estoque Tab */}
             {(user?.role === 'admin' || user?.role === 'manager' || user?.role === 'technician') && (
               <button
-                onClick={() => setActiveTab('estoque')}
+                onClick={() => { setActiveTab('estoque'); if (inDrawer) closeMobileSidebar(); }}
                 title="Estoque / Inventário"
-                className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'estoque'
+                className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'estoque'
                     ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                     : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
                   }`}
               >
                 <Package size={14} className="opacity-80" />
-                {!sidebarMinimized && <span>Estoque / Inventário</span>}
+                {!minimized && <span>Estoque / Inventário</span>}
               </button>
             )}
 
             {/* Financeiro Tab */}
             {(user?.role === 'admin' || user?.role === 'manager') && (
               <button
-                onClick={() => setActiveTab('financeiro')}
+                onClick={() => { setActiveTab('financeiro'); if (inDrawer) closeMobileSidebar(); }}
                 title="Financeiro"
-                className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'financeiro'
+                className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'financeiro'
                     ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                     : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
                   }`}
               >
                 <Coins size={14} className="opacity-80" />
-                {!sidebarMinimized && <span>Financeiro</span>}
+                {!minimized && <span>Financeiro</span>}
               </button>
             )}
 
             {/* Central de Atendimento Tab */}
             <button
-              onClick={() => onViewChange('adminSupport')}
+              onClick={() => { onViewChange('adminSupport'); if (inDrawer) closeMobileSidebar(); }}
               title="Central de Atendimento"
-              className={`w-full flex items-center ${sidebarMinimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${currentView === 'adminSupport'
+              className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${currentView === 'adminSupport'
                   ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
                   : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
                 }`}
             >
               <MessageSquare size={14} className="opacity-80" />
-              {!sidebarMinimized && <span>Central de Atendimento</span>}
+              {!minimized && <span>Central de Atendimento</span>}
             </button>
 
 
@@ -2114,61 +2125,120 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
           {/* New Request - Small styled button */}
           <div className="pt-2 w-full">
             <button
-              onClick={() => setActiveTab('new-request')}
+              onClick={() => { setActiveTab('new-request'); if (inDrawer) closeMobileSidebar(); }}
               title="Nova Solicitação"
-              className={`w-full bg-white hover:bg-neutral-200 text-black rounded-xl font-sans text-xs font-bold transition-all flex items-center justify-center cursor-pointer shadow-md ${sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2.5 px-4 gap-1.5'
+              className={`w-full bg-white hover:bg-neutral-200 text-black rounded-xl font-sans text-xs font-bold transition-all flex items-center justify-center cursor-pointer shadow-md ${minimized ? 'p-2.5 w-10 h-10' : 'py-2.5 px-4 gap-1.5'
                 }`}
             >
               <Plus size={13} />
-              {!sidebarMinimized && <span>Nova Solicitação</span>}
+              {!minimized && <span>Nova Solicitação</span>}
             </button>
           </div>
 
         </div>
 
         {/* Sidebar Footer details */}
-        <div className={`p-4 md:p-6 border-t border-neutral-900/60 flex flex-col gap-2.5 text-left bg-white/1 ${sidebarMinimized ? 'items-center' : ''}`}>
-          {!sidebarMinimized && (
+        <div className={`p-4 md:p-6 border-t border-neutral-900/60 flex flex-col gap-2.5 text-left bg-white/1 ${minimized ? 'items-center' : ''}`}>
+          {!minimized && (
             <div className="space-y-0.5 font-mono text-[8px] text-[#444] uppercase tracking-wider font-bold mb-1">
-              <div>GX SERVICE SAAS CONSOLE</div>
+              <div>NØIRSON SYSTEM SAAS CONSOLE</div>
               <div>VER: 2.4.10-STABLE</div>
             </div>
           )}
 
           <button
-            onClick={() => onViewChange('portal')}
+            onClick={() => { onViewChange('portal'); if (inDrawer) closeMobileSidebar(); }}
             title="Portal do Cliente"
-            className={`w-full border border-neutral-900 bg-neutral-900/40 hover:bg-neutral-850 hover:text-white text-neutral-300 rounded-xl font-sans text-xs font-medium transition-all flex items-center justify-center cursor-pointer ${sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
+            className={`w-full border border-neutral-900 bg-neutral-900/40 hover:bg-neutral-850 hover:text-white text-neutral-300 rounded-xl font-sans text-xs font-medium transition-all flex items-center justify-center cursor-pointer ${minimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
               }`}
           >
             <User size={12} />
-            {!sidebarMinimized && <span>Portal do Cliente</span>}
+            {!minimized && <span>Portal do Cliente</span>}
           </button>
 
           <button
-            onClick={() => onViewChange('landing')}
+            onClick={() => { onViewChange('landing'); if (inDrawer) closeMobileSidebar(); }}
             title="Voltar ao Início"
-            className={`w-full border border-neutral-900 bg-neutral-900/40 hover:bg-neutral-850 hover:text-white text-neutral-300 rounded-xl font-sans text-xs font-medium transition-all flex items-center justify-center cursor-pointer ${sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
+            className={`w-full border border-neutral-900 bg-neutral-900/40 hover:bg-neutral-850 hover:text-white text-neutral-300 rounded-xl font-sans text-xs font-medium transition-all flex items-center justify-center cursor-pointer ${minimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
               }`}
           >
             <ArrowLeft size={12} />
-            {!sidebarMinimized && <span>Voltar ao Início</span>}
+            {!minimized && <span>Voltar ao Início</span>}
           </button>
 
           <button
             onClick={async () => {
               await logout();
               onViewChange('landing');
+              if (inDrawer) closeMobileSidebar();
             }}
             title="Encerrar Sessão"
-            className={`w-full border border-neutral-950 hover:bg-red-500/10 hover:text-red-400 text-neutral-400 rounded-xl font-sans text-xs font-medium transition-colors flex items-center justify-center cursor-pointer ${sidebarMinimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
+            className={`w-full border border-neutral-950 hover:bg-red-500/10 hover:text-red-400 text-neutral-400 rounded-xl font-sans text-xs font-medium transition-colors flex items-center justify-center cursor-pointer ${minimized ? 'p-2.5 w-10 h-10' : 'py-2 px-4 gap-1.5'
               }`}
           >
             <LogOut size={12} />
-            {!sidebarMinimized && <span>Encerrar Sessão</span>}
+            {!minimized && <span>Encerrar Sessão</span>}
           </button>
         </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className={`min-h-screen bg-[#030303] text-white flex flex-col md:flex-row w-full font-sans antialiased selection:bg-white/10 selection:text-white ${interfaceScaling === 'compact' ? 'text-xs' : interfaceScaling === 'enhanced' ? 'text-base' : 'text-sm'}`}>
+
+      {/* ================================================================
+          MOBILE HEADER — visible only on screens < md (tablet/celular)
+          ================================================================ */}
+      <div className="md:hidden flex items-center justify-between p-4 bg-[#09090b]/95 backdrop-blur-xl border-b border-neutral-900/60 sticky top-0 z-30">
+        <div
+          onClick={() => onViewChange('landing')}
+          className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-all duration-200"
+        >
+          <span className="font-sans text-3xl font-black tracking-widest text-white">
+            Ø
+          </span>
+        </div>
+        <button
+          onClick={() => setMobileSidebarOpen(true)}
+          className="text-neutral-400 hover:text-white p-2 transition-colors cursor-pointer"
+        >
+          <Menu size={20} />
+        </button>
+      </div>
+
+      {/* ================================================================
+          SIDEBAR NAVIGATION — DESKTOP (hidden on mobile, always visible on md+)
+          ================================================================ */}
+      <aside className={`hidden md:flex md:flex-col w-full ${sidebarMinimized ? 'md:w-20' : 'md:w-72'} bg-[#09090b]/95 backdrop-blur-xl border-b md:border-b-0 md:border-r border-neutral-900/60 flex-col justify-between shrink-0 select-none z-10 transition-all duration-300`}>
+        {renderSidebarContent(false)}
       </aside>
+
+      {/* Mobile Drawer — shown only on mobile when toggled */}
+      <AnimatePresence>
+        {mobileSidebarOpen && (
+          <>
+            {/* Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.5 }}
+              exit={{ opacity: 0 }}
+              onClick={closeMobileSidebar}
+              className="fixed inset-0 bg-black z-40 md:hidden"
+            />
+            {/* Drawer */}
+            <motion.div
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="fixed top-0 left-0 w-72 h-full z-50 md:hidden shadow-2xl"
+            >
+              {renderSidebarContent(true)}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* ====================================================
           MAIN APP PANEL WORKSPACE
@@ -3536,7 +3606,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                     <div className="space-y-1 font-mono">
                       <h3 className="text-white font-black uppercase text-sm">{user?.name || 'OP-774A'} [Verificado]</h3>
                       <p className="text-xs text-[#777777]">Liberação de Função: ACESSO DE SEGURANÇA NÍVEL 4</p>
-                      <p className="text-[10px] text-[#777777]/80">Arquitetura do Nó Primário: GX-N-EAST-01</p>
+                      <p className="text-[10px] text-[#777777]/80">Arquitetura do Nó Primário: NOIRSON-N-EAST-01</p>
                     </div>
                   </div>
 
@@ -3764,6 +3834,20 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                     </div>
                   </div>
 
+                </div>
+
+                {/* Institutional Content Manager */}
+                <div className="w-full">
+                  <div className="text-left space-y-1 mb-4">
+                    <span className="text-[9px] font-mono uppercase tracking-widest text-neutral-500 block">GERENCIAMENTO DE MÍDIA</span>
+                    <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider">
+                      Conteúdo Institucional
+                    </h3>
+                    <p className="text-[10px] text-neutral-500 font-sans">
+                      Gerencie as imagens institucionais exibidas nas páginas públicas do sistema.
+                    </p>
+                  </div>
+                  <InstitutionalContentSettings />
                 </div>
 
               </div>
@@ -4478,13 +4562,13 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                           <div className="w-8 h-8 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400 shrink-0">
                             <Mail size={14} />
                           </div>
-                          <span className="text-xs font-sans font-medium text-neutral-400 truncate">contato@gxservices.com</span>
+                          <span className="text-xs font-sans font-medium text-neutral-400 truncate">contato@noirson.com</span>
                         </div>
                         <div className="flex items-center gap-3 text-neutral-300">
                           <div className="w-8 h-8 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400 shrink-0">
                             <Phone size={14} />
                           </div>
-                          <span className="text-xs font-sans font-medium text-neutral-400 truncate">(21) 98878-5432</span>
+                          <span className="text-xs font-sans font-medium text-neutral-400 truncate">(84) 98812-6175</span>
                         </div>
                         <div className="flex items-center gap-3 text-neutral-300">
                           <div className="w-8 h-8 rounded-full bg-[#121214] border border-neutral-800 flex items-center justify-center text-neutral-400 shrink-0">
@@ -4884,7 +4968,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                               active: true,
                               photoURL: newUser.avatar || defaultAvatar,
                               phone: '',
-                              company: mappedRole === 'client' ? 'Cliente' : 'Equipe GX',
+                              company: mappedRole === 'client' ? 'Cliente' : 'Equipe NØIRSON',
                               createdAt: new Date().toISOString(),
                               lastLogin: new Date().toISOString(),
                               permissions,
@@ -4920,7 +5004,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                               value={newUser.email}
                               onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
                               className="block w-full px-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-white/20 focus:outline-none focus:border-neutral-700 font-sans"
-                              placeholder="Ex: pedro@gxservice.com"
+                              placeholder="Ex: pedro@noirson.com"
                             />
                           </div>
 
@@ -4995,7 +5079,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                 {/* Header / Telemetry Row */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-white/5">
                   <div className="space-y-1">
-                    <span className="text-[9px] font-mono uppercase tracking-widest text-white/50 block">GX SERVICE ADMINISTRATIVE PORTAL</span>
+                    <span className="text-[9px] font-mono uppercase tracking-widest text-white/50 block">NØIRSON SYSTEM ADMINISTRATIVE PORTAL</span>
                     <h1 className="text-lg md:text-xl font-mono font-black text-white tracking-tight uppercase">
                       CONTROL CENTER & METRICS
                     </h1>
@@ -5652,7 +5736,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                     ENGINEERING CATEGORY
                   </h2>
                   <p className="text-xs text-[#777777] font-sans">
-                    Identify the primary domain for your request. This ensures precision routing to the correct specialized technical team within the GX ecosystem.
+                    Identify the primary domain for your request. This ensures precision routing to the correct specialized technical team within the NØIRSON ecosystem.
                   </p>
                 </div>
 
@@ -5976,7 +6060,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                     required
                     value={budgetPixKey}
                     onChange={(e) => setBudgetPixKey(e.target.value)}
-                    placeholder="Ex: operacoes@gxservices.com.br"
+                    placeholder="Ex: operacoes@noirson.com"
                     className="w-full bg-[#050505] text-xs text-white border border-neutral-850 rounded-xl px-4 py-3 focus:outline-none focus:border-neutral-500 font-mono"
                   />
                 </div>
@@ -6078,10 +6162,11 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                   </button>
                 </div>
 
-              </div>
-            </motion.div>
-          </div>
-        )}
+                </div>
+
+              </motion.div>
+            </div>
+          )}
       </AnimatePresence>
 
       {/* ====================================================

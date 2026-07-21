@@ -1,5 +1,5 @@
 /**
- * GX Services - Official ID Generator Utility
+ * NØIRSON System - Official ID Generator Utility
  * Generates IDs following the pattern: XXX-2026-YYYY
  */
 

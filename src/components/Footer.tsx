@@ -388,7 +388,7 @@ export default function Footer({ onViewChange, onOpenRequest }: FooterProps) {
                       <div className="space-y-3">
                         {/* WhatsApp Link */}
                         <a 
-                          href="https://wa.me/5521988785432" 
+                          href="https://wa.me/5584988126175" 
                           target="_blank" 
                           rel="noreferrer"
                           className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-white/10 transition-colors group/link text-left"
@@ -398,13 +398,13 @@ export default function Footer({ onViewChange, onOpenRequest }: FooterProps) {
                           </div>
                           <div>
                             <span className="text-[9px] text-neutral-500 font-mono block uppercase tracking-wider">WhatsApp</span>
-                            <span className="text-xs font-bold text-neutral-200 group-hover/link:text-white transition-colors">(21) 98878-5432</span>
+                            <span className="text-xs font-bold text-neutral-200 group-hover/link:text-white transition-colors">(84) 98812-6175</span>
                           </div>
                         </a>
 
                         {/* Instagram Link */}
                         <a 
-                          href="https://instagram.com/gxservices" 
+                          href="https://instagram.com/noirs_on" 
                           target="_blank" 
                           rel="noreferrer"
                           className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-white/10 transition-colors group/link text-left"
@@ -418,7 +418,7 @@ export default function Footer({ onViewChange, onOpenRequest }: FooterProps) {
                           </div>
                           <div>
                             <span className="text-[9px] text-neutral-500 font-mono block uppercase tracking-wider">Instagram</span>
-                            <span className="text-xs font-bold text-neutral-200 group-hover/link:text-white transition-colors">@gxservices</span>
+                            <span className="text-xs font-bold text-neutral-200 group-hover/link:text-white transition-colors">@NOIRS_ON</span>
                           </div>
                         </a>
                       </div>

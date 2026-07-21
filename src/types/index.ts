@@ -1,5 +1,5 @@
 /**
- * GX Services - Aggregated System Types
+ * NØIRSON System - Aggregated System Types
  */
 
 import { AppView, Theme } from '../types'; // fallback or local

@@ -110,7 +110,7 @@ export default function AuthPage({ onViewChange }: AuthPageProps) {
           {/* Top Header Section */}
           {mode === 'login' ? (
             <div className="text-center mb-8">
-              {/* GX Logo */}
+              {/* NØIRSON Logo */}
               <div 
                 onClick={() => onViewChange('landing')}
                 className="flex items-center justify-center gap-1.5 cursor-pointer mb-5 text-white hover:text-white/80 transition-all duration-300"

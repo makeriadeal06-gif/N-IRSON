@@ -352,7 +352,7 @@ export default function ConsultaPublica({ onViewChange }: ConsultaPublicaProps) 
             <span className="font-display font-black text-3xl italic tracking-tighter text-white uppercase transition-all duration-300 select-none">Ø</span>
             <span className="text-[10px] text-[#525252]">• REAL-TIME OPERATIONS</span>
           </div>
-          <span className="text-[10px]">© 2024 GX SERVICE ECOSYSTEM. ALL RIGHTS RESERVED.</span>
+          <span className="text-[10px]">© 2024 NØIRSON SYSTEM. ALL RIGHTS RESERVED.</span>
         </div>
       </footer>
 

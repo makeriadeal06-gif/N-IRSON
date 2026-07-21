@@ -1,5 +1,5 @@
 /**
- * GX Services - Zod Validation Schemas
+ * NØIRSON System - Zod Validation Schemas
  */
 
 import { z } from 'zod';
@@ -180,6 +180,14 @@ export const SettingsSchema = z.object({
   telemetryOptIn: z.boolean(),
   theme: z.enum(['light', 'dark']),
   language: z.string(),
+  updatedAt: z.union([z.string(), z.date()]),
+});
+
+export const InstitutionalContentSchema = z.object({
+  id: z.string().min(1),
+  type: z.enum(['project_01', 'project_02', 'project_03', 'project_04', 'qr_code_instagram']),
+  url: z.string().min(1),
+  label: z.string().min(1),
   updatedAt: z.union([z.string(), z.date()]),
 });
 

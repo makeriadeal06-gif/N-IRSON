@@ -222,7 +222,7 @@ export default function PortalOrders({ orders, onSelectOrder }: PortalOrdersProp
                         {formatOrderId(order.id)}
                       </h4>
                       <p className="text-xs text-neutral-400 font-sans truncate">
-                        <span className="text-neutral-500">Cliente:</span> {order.client || 'Cliente GX'}
+                        <span className="text-neutral-500">Cliente:</span> {order.client || 'Cliente NØIRSON'}
                       </p>
                       <p className="text-xs text-neutral-400 font-sans truncate">
                         <span className="text-neutral-500">Serviço:</span> {order.project}
@@ -266,7 +266,7 @@ export default function PortalOrders({ orders, onSelectOrder }: PortalOrdersProp
           <div className="relative flex items-center justify-center">
             {/* Glowing outer ring */}
             <div className="absolute inset-0 bg-white/2 rounded-full blur-md animate-pulse"></div>
-            {/* The circular floating button containing GX infinite logo symbol */}
+            {/* The circular floating button containing NØIRSON infinite logo symbol */}
             <div className="w-12 h-12 rounded-full border border-neutral-800 bg-neutral-950 flex items-center justify-center text-neutral-400 shadow-xl shadow-black/90 z-10 hover:border-neutral-700 hover:text-white transition-all duration-300">
               <Infinity size={20} />
             </div>

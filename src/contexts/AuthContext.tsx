@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const email = (currentFirebaseUser.email || '').toLowerCase();
           const fetchedProfile = await authService.ensureUserProfile(currentFirebaseUser.uid, {
-            name: currentFirebaseUser.displayName || 'Usuário GX',
+            name: currentFirebaseUser.displayName || 'Usuário NØIRSON',
             email: email,
             photoURL: currentFirebaseUser.photoURL || '',
           });

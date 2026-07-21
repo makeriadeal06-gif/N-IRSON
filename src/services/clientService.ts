@@ -1,5 +1,5 @@
 /**
- * GX Services - Client Service Adapter
+ * NØIRSON System - Client Service Adapter
  * Bridges presentation code with the new Domain ClientService and Repository Layer.
  */
 

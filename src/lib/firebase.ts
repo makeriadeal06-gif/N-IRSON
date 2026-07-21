@@ -33,7 +33,7 @@ export function validateFirebaseEnv(): boolean {
 
   if (missingVars.length > 0 && !hasValidJsonConfig) {
     console.error(
-      `[GX Services - Firebase Config Validation Error]:\n` +
+      `[NØIRSON System - Firebase Config Validation Error]:\n` +
       `As seguintes variáveis de ambiente obrigatórias não foram encontradas:\n` +
       missingVars.map(v => ` - ${v}`).join('\n') +
       `\n\nFallback: Utilizando credenciais de 'firebase-applet-config.json' para garantir o funcionamento.`
@@ -41,7 +41,7 @@ export function validateFirebaseEnv(): boolean {
     return false;
   } else if (missingVars.length > 0 && hasValidJsonConfig) {
     console.info(
-      `[GX Services - Firebase Config]: Variáveis de ambiente ausentes, mas utilizando credenciais válidas do 'firebase-applet-config.json'.`
+      `[NØIRSON System - Firebase Config]: Variáveis de ambiente ausentes, mas utilizando credenciais válidas do 'firebase-applet-config.json'.`
     );
   }
   return true;

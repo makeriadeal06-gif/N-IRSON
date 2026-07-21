@@ -1,5 +1,5 @@
 /**
- * GX Services - Firestore Error Handler
+ * NØIRSON System - Firestore Error Handler
  * Mandated by the Firebase Integration standard.
  */
 

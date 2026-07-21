@@ -1,5 +1,5 @@
 /**
- * GX Services - Root Types & Presentation Facade
+ * NØIRSON System - Root Types & Presentation Facade
  * Houses the presentation-level interfaces used by the UI and layouts.
  * Seamlessly exports the core domain enums and entities for clean architecture.
  */

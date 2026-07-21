@@ -1,5 +1,5 @@
 /**
- * GX Services - Order Service Adapter
+ * NØIRSON System - Order Service Adapter
  * Bridges presentation code with the new Domain OrderService and Repository Layer.
  */
 

@@ -1,5 +1,5 @@
 /**
- * GX Services - Repository Layer
+ * NØIRSON System - Repository Layer
  * Implements access to Firestore with resilient fallback mechanisms for development.
  */
 
@@ -31,7 +31,8 @@ import {
   Notification,
   AuditLog,
   Settings,
-  Order
+  Order,
+  InstitutionalContent
 } from '../entities';
 import {
   UserMapper,
@@ -45,7 +46,8 @@ import {
   NotificationMapper,
   AuditLogMapper,
   SettingsMapper,
-  OrderMapper
+  OrderMapper,
+  InstitutionalContentMapper
 } from '../mappers';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 
@@ -62,7 +64,8 @@ const fallbackDb: Record<string, Record<string, any>> = {
   notifications: {},
   audit_logs: {},
   settings: {},
-  orders: {}
+  orders: {},
+  institutional_content: {}
 };
 
 function getCollectionRef(colName: string): CollectionReference | null {
@@ -909,6 +912,59 @@ export const ChatRepository = {
       snapshot => onNext(snapshot.docs.map(docSnap => ChatMessageMapper.toDomain(docSnap.data() as Record<string, any>, docSnap.id))),
       error => onError?.(error)
     );
+  }
+};
+
+// --- INSTITUTIONAL CONTENT REPOSITORY ---
+export const InstitutionalContentRepository = {
+  async getById(id: string): Promise<InstitutionalContent | null> {
+    try {
+      const ref = getDocRef('institutional_content', id);
+      if (!ref) {
+        const raw = fallbackDb.institutional_content[id];
+        return raw ? InstitutionalContentMapper.toDomain(raw, id) : null;
+      }
+      const snapshot = await getDoc(ref);
+      if (!snapshot.exists()) return null;
+      return InstitutionalContentMapper.toDomain(snapshot.data() as Record<string, any>, id);
+    } catch (error) {
+      console.warn(`[Resilient DB] InstitutionalContentRepository.getById falhou, usando backup local:`, error);
+      const raw = fallbackDb.institutional_content[id];
+      return raw ? InstitutionalContentMapper.toDomain(raw, id) : null;
+    }
+  },
+
+  async save(content: InstitutionalContent): Promise<void> {
+    try {
+      const data = InstitutionalContentMapper.toFirestore(content);
+      const ref = getDocRef('institutional_content', content.id);
+      if (!ref) {
+        fallbackDb.institutional_content[content.id] = data;
+        return;
+      }
+      await setDoc(ref, data);
+    } catch (error) {
+      console.warn(`[Resilient DB] InstitutionalContentRepository.save falhou, usando backup local:`, error);
+      fallbackDb.institutional_content[content.id] = InstitutionalContentMapper.toFirestore(content);
+    }
+  },
+
+  async list(): Promise<InstitutionalContent[]> {
+    try {
+      const col = getCollectionRef('institutional_content');
+      if (!col) {
+        return Object.entries(fallbackDb.institutional_content)
+          .map(([id, raw]) => InstitutionalContentMapper.toDomain(raw, id));
+      }
+      const snapshot = await getDocs(col);
+      return snapshot.docs.map(docSnap =>
+        InstitutionalContentMapper.toDomain(docSnap.data() as Record<string, any>, docSnap.id)
+      );
+    } catch (error) {
+      console.warn(`[Resilient DB] InstitutionalContentRepository.list falhou, usando backup local:`, error);
+      return Object.entries(fallbackDb.institutional_content)
+        .map(([id, raw]) => InstitutionalContentMapper.toDomain(raw, id));
+    }
   }
 };
 

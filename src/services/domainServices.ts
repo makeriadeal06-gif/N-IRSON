@@ -1,5 +1,5 @@
 /**
- * GX Services - Core Domain Service Layer
+ * NØIRSON System - Core Domain Service Layer
  * Consumes repositories, runs centralized Zod validations, handles auto-IDs, and encapsulates business logic.
  */
 
@@ -14,7 +14,8 @@ import {
   MessageRepository,
   ChatRepository,
   SettingsRepository,
-  AuditRepository
+  AuditRepository,
+  InstitutionalContentRepository
 } from '../repositories';
 import {
   User,
@@ -30,7 +31,8 @@ import {
   AuditLog,
   Settings,
   Order,
-  TimelineItem
+  TimelineItem,
+  InstitutionalContent
 } from '../entities';
 import {
   UserRole,
@@ -55,7 +57,8 @@ import {
   AuditLogSchema,
   SettingsSchema,
   OrderSchema,
-  TimelineItemSchema
+  TimelineItemSchema,
+  InstitutionalContentSchema
 } from '../schemas';
 import {
   generateClientId,
@@ -254,6 +257,23 @@ export const AuditService = {
   }
 };
 
+// --- INSTITUTIONAL CONTENT SERVICE ---
+export const InstitutionalContentService = {
+  async list(): Promise<InstitutionalContent[]> {
+    return await InstitutionalContentRepository.list();
+  },
+
+  async getById(id: string): Promise<InstitutionalContent | null> {
+    return await InstitutionalContentRepository.getById(id);
+  },
+
+  async save(content: InstitutionalContent): Promise<InstitutionalContent> {
+    InstitutionalContentSchema.parse(content);
+    await InstitutionalContentRepository.save(content);
+    return content;
+  }
+};
+
 // --- FILE SERVICE ---
 export const FileService = {
   async uploadFile(fileData: Omit<File, 'id' | 'createdAt'>): Promise<File> {
@@ -401,6 +421,12 @@ export const ChatService = {
 
     ChatMessageSchema.parse(message);
     await ChatRepository.sendMessage(message);
+
+    const receiverId = senderType === 'admin' ? conversation.clientId : conversation.adminId;
+    emailNotificationService.sendNewChatMessageEmail(senderId, receiverId).catch(err => {
+      console.error('Error sending chat email notification:', err);
+    });
+
     return message;
   },
 

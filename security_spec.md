@@ -1,6 +1,6 @@
-# Security Specification: GX Services Authentication & RBAC
+# Security Specification: NØIRSON System Authentication & RBAC
 
-This specification outlines the data invariants, test payloads, and rules required to secure the GX Services Firestore database.
+This specification outlines the data invariants, test payloads, and rules required to secure the NØIRSON System Firestore database.
 
 ## 1. Data Invariants
 1. **Self-Ownership only**: Standard users (`client`, `technician`, `manager`) can only read and write their own `/users/{userId}` documents where `{userId} == request.auth.uid`.

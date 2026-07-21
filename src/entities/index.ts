@@ -1,5 +1,5 @@
 /**
- * GX Services - Core Domain Entities
+ * NØIRSON System - Core Domain Entities
  */
 
 import {
@@ -170,6 +170,21 @@ export interface Settings {
   telemetryOptIn: boolean;
   theme: 'light' | 'dark';
   language: string;
+  updatedAt: string | Date;
+}
+
+export type InstitutionalContentType =
+  | 'project_01'
+  | 'project_02'
+  | 'project_03'
+  | 'project_04'
+  | 'qr_code_instagram';
+
+export interface InstitutionalContent {
+  id: string;
+  type: InstitutionalContentType;
+  url: string;
+  label: string;
   updatedAt: string | Date;
 }
 

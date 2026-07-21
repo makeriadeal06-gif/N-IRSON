@@ -1,5 +1,5 @@
 /**
- * GX Services - Domain Enums
+ * NØIRSON System - Domain Enums
  */
 
 export enum UserRole {

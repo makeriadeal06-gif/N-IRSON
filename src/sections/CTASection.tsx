@@ -1,8 +1,10 @@
 import { useState, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Phone, Mail, MapPin, CheckCircle, Send, Landmark, ShieldAlert, Cpu } from 'lucide-react';
+import { useInstitutionalContent } from '../utils/institutionalContent';
 
 export default function CTASection() {
+  const institutionalContent = useInstitutionalContent();
   const [formData, setFormData] = useState({
     nome: '',
     email: '',
@@ -88,8 +90,20 @@ export default function CTASection() {
             </div>
             <div className="flex items-center gap-3">
               <Mail size={16} className="text-primary shrink-0" />
-              <span>contato@gxservices.eng.br</span>
+              <span>contato@noirson.com</span>
             </div>
+            {institutionalContent['qr_code_instagram'] && (
+              <div className="flex items-center gap-3 pt-2">
+                <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center shrink-0 overflow-hidden p-1">
+                  <img
+                    src={institutionalContent['qr_code_instagram']}
+                    alt="QR Code Instagram"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <span className="text-[10px] text-on-surface-variant font-mono">Siga @NOIRS_ON no Instagram</span>
+              </div>
+            )}
           </div>
         </div>
 
