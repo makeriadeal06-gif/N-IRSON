@@ -18,7 +18,8 @@ import {
   Settings,
   Order,
   TimelineItem,
-  InstitutionalContent
+  SiteContent,
+  FinancialSettings
 } from '../entities';
 import {
   UserRole,
@@ -195,6 +196,10 @@ export const ProjectMapper = {
       endDate: raw.endDate ? mapDateToString(raw.endDate) : undefined,
       status: (raw.status as ProjectStatus) || ProjectStatus.PLANNING,
       budget: typeof raw.budget === 'number' ? raw.budget : undefined,
+      coverImage: raw.coverImage || undefined,
+      beforeImage: raw.beforeImage || undefined,
+      duringImage: raw.duringImage || undefined,
+      afterImage: raw.afterImage || undefined,
       createdAt: mapDateToString(raw.createdAt),
     };
   },
@@ -209,6 +214,10 @@ export const ProjectMapper = {
       endDate: domain.endDate ? mapDate(domain.endDate) : null,
       status: domain.status,
       budget: domain.budget !== undefined ? domain.budget : null,
+      coverImage: domain.coverImage || null,
+      beforeImage: domain.beforeImage || null,
+      duringImage: domain.duringImage || null,
+      afterImage: domain.afterImage || null,
       createdAt: mapDate(domain.createdAt),
     });
   }
@@ -468,22 +477,49 @@ export const SettingsMapper = {
   }
 };
 
-export const InstitutionalContentMapper = {
-  toDomain(raw: Record<string, any>, id: string): InstitutionalContent {
+export const SiteContentMapper = {
+  toDomain(raw: Record<string, any>, id: string): SiteContent {
     return {
       id,
-      type: (raw.type as InstitutionalContent['type']) || 'project_01',
-      url: raw.url || '',
+      type: raw.type || '',
       label: raw.label || '',
+      value: raw.value || '',
       updatedAt: mapDateToString(raw.updatedAt),
     };
   },
 
-  toFirestore(domain: InstitutionalContent): Record<string, any> {
+  toFirestore(domain: SiteContent): Record<string, any> {
     return deepCleanUndefined({
       type: domain.type,
-      url: domain.url,
       label: domain.label,
+      value: domain.value,
+      updatedAt: mapDate(domain.updatedAt),
+    });
+  }
+};
+
+export const FinancialSettingsMapper = {
+  toDomain(raw: Record<string, any>, id: string): FinancialSettings {
+    return {
+      id,
+      receiverName: raw.receiverName || '',
+      bank: raw.bank || '',
+      pixKeyType: raw.pixKeyType || 'random',
+      pixKey: raw.pixKey || '',
+      paymentMessage: raw.paymentMessage || '',
+      paymentObservations: raw.paymentObservations || '',
+      updatedAt: mapDateToString(raw.updatedAt),
+    };
+  },
+
+  toFirestore(domain: FinancialSettings): Record<string, any> {
+    return deepCleanUndefined({
+      receiverName: domain.receiverName,
+      bank: domain.bank,
+      pixKeyType: domain.pixKeyType,
+      pixKey: domain.pixKey,
+      paymentMessage: domain.paymentMessage,
+      paymentObservations: domain.paymentObservations,
       updatedAt: mapDate(domain.updatedAt),
     });
   }

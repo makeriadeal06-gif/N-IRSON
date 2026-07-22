@@ -62,6 +62,10 @@ export interface Project {
   endDate?: string | Date;
   status: ProjectStatus;
   budget?: number;
+  coverImage?: string;
+  beforeImage?: string;
+  duringImage?: string;
+  afterImage?: string;
   createdAt: string | Date;
 }
 
@@ -173,19 +177,35 @@ export interface Settings {
   updatedAt: string | Date;
 }
 
-export type InstitutionalContentType =
-  | 'project_01'
-  | 'project_02'
-  | 'project_03'
-  | 'project_04'
-  | 'qr_code_instagram';
-
-export interface InstitutionalContent {
+export type SiteContent = {
   id: string;
-  type: InstitutionalContentType;
-  url: string;
+  type: string;
   label: string;
-  updatedAt: string | Date;
+  value: string;
+  updatedAt: string;
+};
+
+export interface FinancialSettings {
+  id: string;
+  receiverName: string;
+  bank: string;
+  pixKeyType: 'cpf' | 'cnpj' | 'email' | 'phone' | 'random';
+  pixKey: string;
+  paymentMessage: string;
+  paymentObservations: string;
+  updatedAt: string;
+}
+
+export interface PixTransaction {
+  orderId: string;
+  amount: number;
+  description: string;
+  receiverName: string;
+  pixKey: string;
+  pixKeyType: string;
+  payload: string;
+  qrCodeUrl: string;
+  createdAt: string;
 }
 
 export interface TimelineItem {

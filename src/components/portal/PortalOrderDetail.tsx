@@ -17,7 +17,7 @@ import {
 } from 'firebase/firestore';
 import { formatOrderId } from '../../utils/idGenerator';
 import { orderService } from '../../services/orderService';
-import { ChatService } from '../../services/domainServices';
+import { ChatService, FinancialService } from '../../services/domainServices';
 import { cloudinaryService } from '../../services/cloudinary';
 import { sendLocalPaymentEmail } from '../../utils/emailService';
 import DeleteConfirmationModal from '../DeleteConfirmationModal';
@@ -57,6 +57,32 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
   const chatMessagesRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
   const shouldAutoScrollChatRef = useRef(true);
+
+  // PIX dynamic state
+  const [pixPayload, setPixPayload] = useState('');
+  const [pixQrUrl, setPixQrUrl] = useState('');
+  const [pixCopyPaste, setPixCopyPaste] = useState('');
+  const [pixSettingsLoaded, setPixSettingsLoaded] = useState(false);
+
+  useEffect(() => {
+    if (order.status === 'aguardando_pagamento' && order.budgetValue && !pixSettingsLoaded) {
+      FinancialService.getSettings().then(settings => {
+        if (settings?.pixKey) {
+          const generated = FinancialService.generatePixPayload({
+            pixKey: settings.pixKey,
+            receiverName: settings.receiverName,
+            amount: Number(order.budgetValue || 0),
+            description: order.project || 'Serviço NØIRSON',
+            orderId: order.id,
+          });
+          setPixPayload(generated);
+          setPixQrUrl(FinancialService.generateQrCodeUrl(generated));
+          setPixCopyPaste(generated);
+        }
+        setPixSettingsLoaded(true);
+      }).catch(() => setPixSettingsLoaded(true));
+    }
+  }, [order.status, order.budgetValue, order.id, order.project, pixSettingsLoaded]);
 
   // File Upload states
   const [isDragActive, setIsDragActive] = useState(false);
@@ -1334,32 +1360,32 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
               {/* PIX Method Workspace */}
               {paymentMethod === 'pix' ? (
                 <div className="space-y-4 text-center py-2 flex flex-col items-center">
-                  {/* Mock QR Code */}
+                  {/* QR Code PIX gerado dinamicamente */}
                   <div className="p-3 bg-white rounded-xl w-32 h-32 flex items-center justify-center border border-purple-500/20">
                     <img 
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(order.paymentQrCode || `00020126360014BR.GOV.BCB.PIX0114operacoes@noirson.com5204000053039865407${Number(order.budgetValue || 1250).toFixed(2)}5802BR5911NOIRSON6007SALVADOR62070503***6304`)}`} 
+                      src={pixQrUrl || `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=00020126360014BR.GOV.BCB.PIX0114a${Number(order.budgetValue || 0).toFixed(2)}5802BR5911NOIRSON6007SAOPAULO62070503***6304`}
                       alt="Pix QR Code" 
                       className="w-full h-full object-contain"
                     />
                   </div>
 
                   <p className="text-[11px] text-neutral-400 max-w-xs leading-relaxed">
-                    Escaneie o código QR acima no aplicativo do seu banco ou copie a chave Pix Copia e Cola abaixo.
+                    Escaneie o código QR acima no aplicativo do seu banco ou copie o código Pix Copia e Cola abaixo.
                   </p>
 
                   <div className="w-full flex gap-2">
                     <input
                       type="text"
                       readOnly
-                      value={order.paymentPixKey || `00020126360014BR.GOV.BCB.PIX0114operacoes@noirson.com5204000053039865407${Number(order.budgetValue || 1250).toFixed(2)}`}
+                      value={pixCopyPaste || '...'}
                       className="flex-grow bg-white/2 border border-white/5 rounded-lg px-3 py-2 text-[10px] font-mono text-neutral-500 focus:outline-none text-ellipsis overflow-hidden"
                     />
                     <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard.writeText(order.paymentPixKey || `00020126360014BR.GOV.BCB.PIX0114operacoes@noirson.com5204000053039865407${Number(order.budgetValue || 1250).toFixed(2)}`);
+                        navigator.clipboard.writeText(pixCopyPaste);
                         setPixCopied(true);
-                        addToast({ title: 'Pix Copiado!', message: 'Chave Pix Copia e Cola salva na sua área de transferência.', type: 'info' });
+                        addToast({ title: 'Pix Copiado!', message: 'Código Pix Copia e Cola salvo na sua área de transferência.', type: 'info' });
                         setTimeout(() => setPixCopied(false), 3000);
                       }}
                       className="bg-white hover:bg-neutral-200 text-black text-[10px] font-mono font-bold uppercase tracking-wider px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap"
@@ -1367,6 +1393,10 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
                       {pixCopied ? 'Copiado!' : 'Copiar'}
                     </button>
                   </div>
+
+                  {!pixSettingsLoaded && (
+                    <p className="text-[9px] text-neutral-600 font-mono">Carregando dados PIX...</p>
+                  )}
                 </div>
               ) : (
                 /* Local Method Workspace */

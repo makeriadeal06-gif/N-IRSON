@@ -1,16 +1,15 @@
 import { useState, useEffect } from 'react';
-import { InstitutionalContentService } from '../services/domainServices';
-import type { InstitutionalContentType } from '../entities';
+import { SiteContentService } from '../services/domainServices';
 
 let globalCache: Record<string, string> | null = null;
 let globalPromise: Promise<void> | null = null;
 
 async function loadContent() {
   try {
-    const items = await InstitutionalContentService.list();
+    const items = await SiteContentService.list();
     const map: Record<string, string> = {};
     for (const item of items) {
-      if (item.url) map[item.type] = item.url;
+      map[item.type] = item.value;
     }
     globalCache = map;
   } catch {
@@ -18,7 +17,7 @@ async function loadContent() {
   }
 }
 
-export function useInstitutionalContent(): Record<string, string> {
+export function useSiteContent(): Record<string, string> {
   const [content, setContent] = useState<Record<string, string>>(globalCache || {});
 
   useEffect(() => {

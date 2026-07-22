@@ -89,6 +89,10 @@ export interface Project {
   endDate?: string;
   status: 'planning' | 'execution' | 'delivered' | 'on_hold';
   budget?: number;
+  coverImage?: string;
+  beforeImage?: string;
+  duringImage?: string;
+  afterImage?: string;
 }
 
 // --- PRESENTATION SERVICE ORDER & LANDING TYPES ---

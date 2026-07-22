@@ -4,7 +4,8 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { cn } from "../lib/utils";
 import { AppView } from "../types";
-import { Smartphone, Phone, ArrowUp, Shield, Sparkles, Heart, Wrench } from "lucide-react";
+import { Smartphone, Phone, ArrowUp, Shield, Sparkles, Heart, Wrench, MessageCircle } from "lucide-react";
+import { useSiteContent } from "../utils/siteContent";
 
 // Register ScrollTrigger safely for React
 if (typeof window !== "undefined") {
@@ -222,14 +223,20 @@ const MarqueeItem = () => (
 interface FooterProps {
   onViewChange?: (view: AppView) => void;
   onOpenRequest?: () => void;
+  onOpenContact?: () => void;
 }
 
-export default function Footer({ onViewChange, onOpenRequest }: FooterProps) {
+export default function Footer({ onViewChange, onOpenRequest, onOpenContact }: FooterProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const giantTextRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const linksRef = useRef<HTMLDivElement>(null);
   const [showContactPreview, setShowContactPreview] = React.useState(false);
+  const siteContent = useSiteContent();
+  const whatsapp = siteContent['contact_whatsapp'] || '';
+  const instagram = siteContent['contact_instagram'] || '';
+  const email = siteContent['contact_email'] || '';
+  const qrCode = siteContent['contact_qr_code'] || '';
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -364,7 +371,7 @@ export default function Footer({ onViewChange, onOpenRequest }: FooterProps) {
                 >
                   <MagneticButton 
                     as="button" 
-                    onClick={() => onViewChange?.('contact')} 
+                    onClick={() => onOpenContact?.()} 
                     className="px-6 md:px-8 py-3 md:py-4 rounded-full text-white font-bold text-xs md:text-sm flex items-center gap-2.5 group hover:bg-white/5 transition-colors"
                   >
                     <Phone className="w-4 h-4 md:w-5 md:h-5 text-white/50 group-hover:text-white transition-colors" />
@@ -386,41 +393,49 @@ export default function Footer({ onViewChange, onOpenRequest }: FooterProps) {
                       </h4>
                       
                       <div className="space-y-3">
-                        {/* WhatsApp Link */}
-                        <a 
-                          href="https://wa.me/5584988126175" 
-                          target="_blank" 
-                          rel="noreferrer"
-                          className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-white/10 transition-colors group/link text-left"
-                        >
-                          <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-white/60 group-hover/link:text-white shrink-0">
-                            <Phone className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <span className="text-[9px] text-neutral-500 font-mono block uppercase tracking-wider">WhatsApp</span>
-                            <span className="text-xs font-bold text-neutral-200 group-hover/link:text-white transition-colors">(84) 98812-6175</span>
-                          </div>
-                        </a>
+                        {whatsapp && (
+                          <a 
+                            href={`https://wa.me/${whatsapp.replace(/\D/g, '')}`}
+                            target="_blank" 
+                            rel="noreferrer"
+                            className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-white/10 transition-colors group/link text-left"
+                          >
+                            <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-white/60 group-hover/link:text-white shrink-0">
+                              <MessageCircle className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <span className="text-[9px] text-neutral-500 font-mono block uppercase tracking-wider">WhatsApp</span>
+                              <span className="text-xs font-bold text-neutral-200 group-hover/link:text-white transition-colors">{whatsapp}</span>
+                            </div>
+                          </a>
+                        )}
 
-                        {/* Instagram Link */}
-                        <a 
-                          href="https://instagram.com/noirs_on" 
-                          target="_blank" 
-                          rel="noreferrer"
-                          className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-white/10 transition-colors group/link text-left"
-                        >
-                          <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-white/60 group-hover/link:text-white shrink-0">
-                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-                            </svg>
-                          </div>
-                          <div>
-                            <span className="text-[9px] text-neutral-500 font-mono block uppercase tracking-wider">Instagram</span>
-                            <span className="text-xs font-bold text-neutral-200 group-hover/link:text-white transition-colors">@NOIRS_ON</span>
-                          </div>
-                        </a>
+                        {instagram && (
+                          <a 
+                            href={`https://instagram.com/${instagram.replace('@', '')}`}
+                            target="_blank" 
+                            rel="noreferrer"
+                            className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-white/10 transition-colors group/link text-left"
+                          >
+                            <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-white/60 group-hover/link:text-white shrink-0">
+                              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                              </svg>
+                            </div>
+                            <div>
+                              <span className="text-[9px] text-neutral-500 font-mono block uppercase tracking-wider">Instagram</span>
+                              <span className="text-xs font-bold text-neutral-200 group-hover/link:text-white transition-colors">{instagram}</span>
+                            </div>
+                          </a>
+                        )}
+
+                        {!whatsapp && !instagram && (
+                          <p className="text-[10px] text-neutral-500 font-mono text-center py-2">
+                            Nenhum canal de contato disponível no momento.
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>

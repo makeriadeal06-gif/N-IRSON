@@ -1,6 +1,7 @@
 import React, { ReactNode, useState } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import ContactModal from '../components/ContactModal';
 import { AppView } from '../types';
 import { AnimatePresence } from 'motion/react';
 import { useToast } from '../hooks/useToast';
@@ -14,6 +15,7 @@ interface PublicLayoutProps {
 
 export default function PublicLayout({ children, currentView, onViewChange }: PublicLayoutProps) {
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [initialSpecialty, setInitialSpecialty] = useState<string | undefined>(undefined);
   const { addToast } = useToast();
 
@@ -38,7 +40,7 @@ export default function PublicLayout({ children, currentView, onViewChange }: Pu
       </main>
 
       {/* Footer */}
-      <Footer onViewChange={onViewChange} onOpenRequest={onOpenRequest} />
+      <Footer onViewChange={onViewChange} onOpenRequest={onOpenRequest} onOpenContact={() => setIsContactModalOpen(true)} />
 
       <AnimatePresence>
         {isRequestModalOpen && (
@@ -51,6 +53,8 @@ export default function PublicLayout({ children, currentView, onViewChange }: Pu
           />
         )}
       </AnimatePresence>
+
+      <ContactModal open={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} />
     </div>
   );
 }

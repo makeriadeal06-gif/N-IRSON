@@ -15,7 +15,8 @@ import {
   ChatRepository,
   SettingsRepository,
   AuditRepository,
-  InstitutionalContentRepository
+  SiteContentRepository,
+  FinancialSettingsRepository
 } from '../repositories';
 import {
   User,
@@ -32,7 +33,8 @@ import {
   Settings,
   Order,
   TimelineItem,
-  InstitutionalContent
+  SiteContent,
+  FinancialSettings
 } from '../entities';
 import {
   UserRole,
@@ -58,7 +60,8 @@ import {
   SettingsSchema,
   OrderSchema,
   TimelineItemSchema,
-  InstitutionalContentSchema
+  SiteContentSchema,
+  FinancialSettingsSchema
 } from '../schemas';
 import {
   generateClientId,
@@ -214,6 +217,26 @@ export const ProjectService = {
     );
 
     return updatedProject;
+  },
+
+  async updateProjectCoverImage(id: string, coverImage: string): Promise<Project> {
+    const existing = await ProjectRepository.getById(id);
+    if (!existing) throw new Error('Projeto não encontrado.');
+
+    const before = clone(existing);
+    const updated: Project = { ...existing, coverImage };
+
+    await ProjectRepository.save(updated);
+
+    await AuditService.logAction(
+      'system',
+      'UPDATE_PROJECT_COVER',
+      `projects/${id}/cover`,
+      before,
+      clone(updated)
+    );
+
+    return updated;
   }
 };
 
@@ -257,20 +280,109 @@ export const AuditService = {
   }
 };
 
-// --- INSTITUTIONAL CONTENT SERVICE ---
-export const InstitutionalContentService = {
-  async list(): Promise<InstitutionalContent[]> {
-    return await InstitutionalContentRepository.list();
+// --- SITE CONTENT SERVICE ---
+export const SiteContentService = {
+  async list(): Promise<SiteContent[]> {
+    return await SiteContentRepository.list();
   },
 
-  async getById(id: string): Promise<InstitutionalContent | null> {
-    return await InstitutionalContentRepository.getById(id);
+  async getById(id: string): Promise<SiteContent | null> {
+    return await SiteContentRepository.getById(id);
   },
 
-  async save(content: InstitutionalContent): Promise<InstitutionalContent> {
-    InstitutionalContentSchema.parse(content);
-    await InstitutionalContentRepository.save(content);
+  async save(content: SiteContent): Promise<SiteContent> {
+    SiteContentSchema.parse(content);
+    await SiteContentRepository.save(content);
     return content;
+  }
+};
+
+// --- FINANCIAL SERVICE ---
+export const FinancialService = {
+  async getSettings(): Promise<FinancialSettings | null> {
+    return await FinancialSettingsRepository.get();
+  },
+
+  async saveSettings(settings: FinancialSettings): Promise<FinancialSettings> {
+    FinancialSettingsSchema.parse(settings);
+    await FinancialSettingsRepository.save(settings);
+    return settings;
+  },
+
+  generatePixPayload(params: {
+    pixKey: string;
+    receiverName: string;
+    amount: number;
+    description: string;
+    orderId: string;
+    city?: string;
+  }): string {
+    const { pixKey, receiverName, amount, description, orderId, city } = params;
+
+    const gui = 'BR.GOV.BCB.PIX';
+    const txid = orderId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 25);
+
+    const amountStr = amount.toFixed(2);
+
+    const merchantCity = (city || 'SAO PAULO').slice(0, 15);
+
+    const merchantNameClean = receiverName
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9\s]/g, '')
+      .trim()
+      .slice(0, 25);
+
+    function emvField(id: string, value: string): string {
+      const len = value.length.toString().padStart(2, '0');
+      return `${id}${len}${value}`;
+    }
+
+    const merchantAccountInfo =
+      emvField('00', gui) +
+      emvField('01', pixKey);
+
+    const additionalData =
+      emvField('05', txid);
+
+    let payload =
+      emvField('00', '01') +
+      emvField('26', merchantAccountInfo) +
+      emvField('52', '0000') +
+      emvField('53', '986') +
+      emvField('54', amountStr) +
+      emvField('58', 'BR') +
+      emvField('59', merchantNameClean) +
+      emvField('60', merchantCity) +
+      emvField('62', additionalData);
+
+    const crc = this.calculateCRC16(payload + '6304');
+    payload += '6304' + crc.toUpperCase();
+
+    return payload;
+  },
+
+  calculateCRC16(data: string): string {
+    let crc = 0xFFFF;
+    const polynomial = 0x1021;
+
+    for (let i = 0; i < data.length; i++) {
+      const charCode = data.charCodeAt(i);
+      crc ^= charCode << 8;
+      for (let j = 0; j < 8; j++) {
+        if (crc & 0x8000) {
+          crc = (crc << 1) ^ polynomial;
+        } else {
+          crc = crc << 1;
+        }
+        crc &= 0xFFFF;
+      }
+    }
+
+    return crc.toString(16).toUpperCase().padStart(4, '0');
+  },
+
+  generateQrCodeUrl(pixPayload: string): string {
+    return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(pixPayload)}`;
   }
 };
 
@@ -582,6 +694,14 @@ export const OrderService = {
   async updateOrderFeatured(id: string, featured: boolean, metric?: string): Promise<Order> {
     const existing = await OrderRepository.getById(id);
     if (!existing) throw new Error('Ordem de serviço não encontrada.');
+
+    if (featured) {
+      const allOrders = await OrderRepository.list();
+      const featuredCount = allOrders.filter(o => o.featured && o.id !== id).length;
+      if (featuredCount >= 3) {
+        throw new Error('LIMITE_ATINGIDO');
+      }
+    }
 
     const before = clone(existing);
     const updated: Order = {

@@ -21,7 +21,8 @@ import { clientService } from '../services/clientService';
 import { UserRepository } from '../repositories';
 import { emailNotificationService } from '../services/emailNotificationService';
 import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
-import InstitutionalContentSettings from '../components/admin/InstitutionalContentSettings';
+import SiteContentSettings from '../components/admin/SiteContentSettings';
+import FinancialSettingsPanel from '../components/admin/FinancialSettings';
 
 import { db } from '../services/firebase';
 import { collection, query, onSnapshot, doc, setDoc, deleteDoc, where, updateDoc } from 'firebase/firestore';
@@ -135,8 +136,8 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
     return () => clearInterval(interval);
   }, []);
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'clients' | 'orders' | 'projects' | 'files' | 'reports' | 'users' | 'configuracoes' | 'new-request' | 'analytics' | 'messaging' | 'estoque' | 'financeiro'>('dashboard');
-  const [financeSubTab, setFinanceSubTab] = useState<'geral' | 'local'>('geral');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'clients' | 'orders' | 'projects' | 'files' | 'reports' | 'users' | 'configuracoes' | 'profile' | 'new-request' | 'analytics' | 'messaging' | 'estoque' | 'financeiro'>('dashboard');
+  const [financeSubTab, setFinanceSubTab] = useState<'geral' | 'local' | 'settings'>('geral');
   const [sidebarMinimized, setSidebarMinimized] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -288,6 +289,8 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
         localMethod: raw.localMethod || undefined,
         localInstallments: typeof raw.localInstallments === 'number' ? raw.localInstallments : undefined,
         localPaymentStatus: raw.localPaymentStatus || undefined,
+        featured: !!raw.featured,
+        metric: raw.metric || '',
       };
     };
 
@@ -1304,11 +1307,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
   }, [filesList, orders]);
 
   // Settings states
-  const [twoFactorAuth, setTwoFactorAuth] = useState(true);
-  const [interfaceScaling, setInterfaceScaling] = useState<'compact' | 'standard' | 'enhanced'>('standard');
-  const [showApiToken, setShowApiToken] = useState(false);
-  const [routingAlerts, setRoutingAlerts] = useState({ critical: true, audit: false, status: true });
-  const [telemetryOptIn, setTelemetryOptIn] = useState(true);
+  const [interfaceScaling] = useState<'compact' | 'standard' | 'enhanced'>('standard');
 
   // User Management State for "Usuários" tab
   const [userSearchQuery, setUserSearchQuery] = useState('');
@@ -1930,8 +1929,12 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, featured: newFeatured, metric: metricValue } : o));
       triggerToast(newFeatured ? `Projeto #${orderId} destacado na Home!` : `Projeto #${orderId} removido dos destaques.`);
     } catch (err: any) {
-      console.error('Erro ao alternar destaque do projeto:', err);
-      triggerToast('Erro ao atualizar destaque do projeto no Firebase.');
+      if (err?.message === 'LIMITE_ATINGIDO') {
+        triggerToast('Você já possui 3 projetos em destaque. Remova um antes de adicionar outro.');
+      } else {
+        console.error('Erro ao alternar destaque do projeto:', err);
+        triggerToast('Erro ao atualizar destaque do projeto no Firebase.');
+      }
     }
   };
 
@@ -2119,6 +2122,31 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
               {!minimized && <span>Central de Atendimento</span>}
             </button>
 
+            {/* Configurações Tab */}
+            <button
+              onClick={() => { setActiveTab('configuracoes'); if (inDrawer) closeMobileSidebar(); }}
+              title="Configurações"
+              className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'configuracoes'
+                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
+                  : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
+                }`}
+            >
+              <Settings size={14} className="opacity-80" />
+              {!minimized && <span>Configurações</span>}
+            </button>
+
+            {/* Meu Perfil Tab */}
+            <button
+              onClick={() => { setActiveTab('profile'); if (inDrawer) closeMobileSidebar(); }}
+              title="Meu Perfil"
+              className={`w-full flex items-center ${minimized ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'} rounded-xl font-sans text-xs tracking-wide transition-all cursor-pointer font-medium border ${activeTab === 'profile'
+                  ? 'bg-neutral-800/40 text-white border-white/5 shadow-inner'
+                  : 'text-neutral-400 hover:text-white hover:bg-white/2 border-transparent'
+                }`}
+            >
+              <User size={14} className="opacity-80" />
+              {!minimized && <span>Meu Perfil</span>}
+            </button>
 
           </nav>
 
@@ -2302,9 +2330,9 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
 
                     {/* Profile Image/Avatar */}
                     <div
-                      onClick={() => setActiveTab('configuracoes')}
+                      onClick={() => setActiveTab('profile')}
                       className="w-8 h-8 rounded-full bg-neutral-800 border border-amber-600/60 overflow-hidden flex items-center justify-center cursor-pointer select-none hover:scale-105 active:scale-95 transition-all"
-                      title="Configurações do Perfil"
+                      title="Meu Perfil"
                     >
                       {user?.avatar ? (
                         <img src={user.avatar} alt={user?.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
@@ -2842,7 +2870,16 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                           <tbody className="divide-y divide-white/5 font-mono text-xs">
                             {orders.map((os) => (
                               <tr key={os.id} className="hover:bg-white/2 transition-colors">
-                                <td className="py-3 text-white font-bold font-mono">#{os.id}</td>
+                                <td className="py-3 text-white font-bold font-mono">
+                                  <span className="flex items-center gap-1.5">
+                                    #{os.id}
+                                    {os.featured && (
+                                      <span className="text-[7px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/20 uppercase tracking-wider shrink-0">
+                                        EM DESTAQUE
+                                      </span>
+                                    )}
+                                  </span>
+                                </td>
                                 <td className="py-3 text-white font-sans">{os.client}</td>
                                 <td className="py-3 text-[#777777] truncate max-w-[180px]">{os.project}</td>
                                 <td className="py-3">
@@ -3500,9 +3537,21 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                       </span>
                     )}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setFinanceSubTab('settings')}
+                    className={`pb-2 px-1 text-xs font-mono uppercase tracking-wider font-bold border-b-2 transition-all cursor-pointer ${financeSubTab === 'settings'
+                        ? 'border-purple-500 text-white'
+                        : 'border-transparent text-neutral-500 hover:text-neutral-300'
+                      }`}
+                  >
+                    Configurações
+                  </button>
                 </div>
 
-                {financeSubTab === 'geral' ? (() => {
+                {financeSubTab === 'settings' ? (
+                  <FinancialSettingsPanel />
+                ) : financeSubTab === 'geral' ? (() => {
                   const totalApprovedBudgets = orders.reduce((acc, o) => acc + (Number(o.budgetValue) || 0), 0);
                   const dynamicRevenue = totalApprovedBudgets;
                   const precisionServices = Math.round(dynamicRevenue * 0.79);
@@ -3636,220 +3685,102 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                   <BentoCard />
                 </div>
 
-                {/* Config Panels Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
-
-                  {/* Security & Token */}
-                  <div className="space-y-6">
-
-                    {/* Security Box */}
-                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4">
-                      <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider border-b border-white/5 pb-2">
-                        Protocolos de Segurança
-                      </h3>
-
-                      <div className="space-y-4 font-mono text-xs">
-
-                        {/* Toggle MFA */}
-                        <div className="flex justify-between items-center">
-                          <div className="text-left">
-                            <span className="text-white font-bold block">Autenticação de Dois Fatores</span>
-                            <span className="text-[9px] text-[#777777] block mt-0.5">Exige token de segurança ao fazer login.</span>
-                          </div>
-                          <button
-                            onClick={() => {
-                              setTwoFactorAuth(!twoFactorAuth);
-                              triggerToast(`Protocolo MFA ${!twoFactorAuth ? 'Ativado' : 'Suspenso'}`);
-                            }}
-                            className={`text-[9px] uppercase px-3 py-1.5 rounded-lg border font-bold ${twoFactorAuth ? 'bg-white text-black border-white' : 'border-white/10 text-[#777777] hover:text-white'
-                              }`}
-                          >
-                            {twoFactorAuth ? 'Ativado' : 'Desativado'}
-                          </button>
-                        </div>
-
-                        {/* Manage Keys */}
-                        <div className="flex justify-between items-center border-t border-white/5 pt-3">
-                          <div className="text-left">
-                            <span className="text-white font-bold block">Chaves PGP/RSA</span>
-                            <span className="text-[9px] text-[#777777] block mt-0.5">Gerencie os registros de chaves públicas do nó.</span>
-                          </div>
-                          <button
-                            onClick={() => triggerToast('Rotacionando chaves PGP/RSA. Sincronizando cluster.')}
-                            className="text-[9px] uppercase px-3 py-1.5 rounded-lg border border-white/10 text-[#777777] hover:text-white hover:bg-white/5"
-                          >
-                            Gerenciar Chaves
-                          </button>
-                        </div>
-
-                        {/* Active Session revoke */}
-                        <div className="flex justify-between items-center border-t border-white/5 pt-3">
-                          <div className="text-left">
-                            <span className="text-white font-bold block">Sessões Ativas</span>
-                            <span className="text-[9px] text-[#777777] block mt-0.5">Gerencie as sessões ativas do navegador.</span>
-                          </div>
-                          <button
-                            onClick={() => triggerToast('Todas as outras sessões foram revogadas.')}
-                            className="text-[9px] uppercase px-3 py-1.5 rounded-lg border border-red-500/20 text-red-400 hover:bg-red-500/10 font-bold"
-                          >
-                            Revogar Todas
-                          </button>
-                        </div>
-
-                      </div>
-                    </div>
-
-                    {/* API Token Box */}
-                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-4 font-mono text-xs">
-                      <h3 className="text-xs font-black uppercase text-white tracking-wider border-b border-white/5 pb-2">
-                        Integrações & Tokens de API
-                      </h3>
-
-                      <div className="space-y-4">
-                        <div className="text-left">
-                          <span className="text-[#777777] text-[10px] block uppercase">Token de Produção Ativo</span>
-                          <div className="flex gap-2 items-center mt-1.5">
-                            <input
-                              type={showApiToken ? "text" : "password"}
-                              value="gx_live_tok_99182x7a99a"
-                              readOnly
-                              className="flex-grow bg-[#050505] border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-[11px]"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard.writeText('gx_live_tok_99182x7a99a');
-                                triggerToast('Token de API de Produção copiado para a área de transferência.');
-                              }}
-                              className="bg-white text-black text-[10px] px-3 py-2 rounded-lg font-bold uppercase"
-                            >
-                              Copiar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setShowApiToken(!showApiToken)}
-                              className="border border-white/10 hover:bg-white/5 text-white text-[10px] px-2.5 py-2 rounded-lg"
-                            >
-                              {showApiToken ? 'Ocultar' : 'Exibir'}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                  </div>
-
-                  {/* Preferences & Telemetry */}
-                  <div className="space-y-6">
-
-                    {/* Settings Card */}
-                    <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl space-y-5">
-                      <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider border-b border-white/5 pb-2">
-                        Preferências do Sistema
-                      </h3>
-
-                      {/* Scaling */}
-                      <div className="space-y-2">
-                        <span className="text-white font-mono font-bold text-xs block">Dimensionamento da Interface</span>
-                        <div className="grid grid-cols-3 gap-2.5 font-mono text-[10px]">
-                          {['compacto', 'padrão', 'avançado'].map((scale) => (
-                            <button
-                              key={scale}
-                              type="button"
-                              onClick={() => {
-                                const scaleKey = scale === 'compacto' ? 'compact' : scale === 'padrão' ? 'standard' : 'enhanced';
-                                setInterfaceScaling(scaleKey as any);
-                                triggerToast(`Dimensionamento da interface ajustado para ${scale.toUpperCase()}`);
-                              }}
-                              className={`py-2 rounded-lg uppercase border text-center font-bold cursor-pointer ${(interfaceScaling === 'compact' && scale === 'compacto') ||
-                                  (interfaceScaling === 'standard' && scale === 'padrão') ||
-                                  (interfaceScaling === 'enhanced' && scale === 'avançado')
-                                  ? 'bg-white text-black border-white'
-                                  : 'border-white/10 text-[#777777] hover:text-white hover:bg-white/5'
-                                }`}
-                            >
-                              {scale}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Logging options */}
-                      <div className="space-y-2 border-t border-white/5 pt-4">
-                        <span className="text-white font-mono font-bold text-xs block">Roteamento de Alertas Técnicos</span>
-                        <div className="space-y-2.5 font-mono text-xs">
-
-                          <label className="flex items-center gap-3 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={routingAlerts.critical}
-                              onChange={(e) => setRoutingAlerts({ ...routingAlerts, critical: e.target.checked })}
-                              className="rounded border-white/10 bg-[#050505] text-white focus:ring-0"
-                            />
-                            <span className={routingAlerts.critical ? 'text-white' : 'text-[#777777]'}>Apenas Alertas Críticos do Sistema</span>
-                          </label>
-
-                          <label className="flex items-center gap-3 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={routingAlerts.status}
-                              onChange={(e) => setRoutingAlerts({ ...routingAlerts, status: e.target.checked })}
-                              className="rounded border-white/10 bg-[#050505] text-white focus:ring-0"
-                            />
-                            <span className={routingAlerts.status ? 'text-white' : 'text-[#777777]'}>Status de Implantação de Projetos</span>
-                          </label>
-
-                          <label className="flex items-center gap-3 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={routingAlerts.audit}
-                              onChange={(e) => setRoutingAlerts({ ...routingAlerts, audit: e.target.checked })}
-                              className="rounded border-white/10 bg-[#050505] text-white focus:ring-0"
-                            />
-                            <span className={routingAlerts.audit ? 'text-white' : 'text-[#777777]'}>Logs de Auditoria de Rotina</span>
-                          </label>
-
-                        </div>
-                      </div>
-
-                      {/* Telemetry */}
-                      <div className="space-y-2 border-t border-white/5 pt-4 font-mono text-xs text-left">
-                        <span className="text-white font-bold block">Parâmetros de Telemetria</span>
-                        <p className="text-[10px] text-[#777777] leading-relaxed">
-                          Compartilhe logs de erro operacionais anônimos para otimizar as taxas de desempenho do compilador em nosso cluster principal.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTelemetryOptIn(!telemetryOptIn);
-                            triggerToast(`Logs de telemetria anônimos ${!telemetryOptIn ? 'ativados' : 'desativados'}`);
-                          }}
-                          className={`px-4 py-2 mt-2 rounded-lg border font-bold uppercase text-[10px] ${telemetryOptIn ? 'border-red-500/20 text-red-400 hover:bg-red-500/5' : 'bg-white text-black border-white'
-                            }`}
-                        >
-                          {telemetryOptIn ? 'Desativar Telemetria' : 'Ativar Telemetria'}
-                        </button>
-                      </div>
-
-                    </div>
-                  </div>
-
-                </div>
-
                 {/* Institutional Content Manager */}
                 <div className="w-full">
                   <div className="text-left space-y-1 mb-4">
-                    <span className="text-[9px] font-mono uppercase tracking-widest text-neutral-500 block">GERENCIAMENTO DE MÍDIA</span>
+                    <span className="text-[9px] font-mono uppercase tracking-widest text-neutral-500 block">GERENCIAMENTO DO SITE</span>
                     <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider">
-                      Conteúdo Institucional
+                      Conteúdo do Site
                     </h3>
                     <p className="text-[10px] text-neutral-500 font-sans">
-                      Gerencie as imagens institucionais exibidas nas páginas públicas do sistema.
+                      Gerencie todas as informações exibidas nas páginas públicas do sistema.
                     </p>
                   </div>
-                  <InstitutionalContentSettings />
+                  <SiteContentSettings />
                 </div>
 
+              </div>
+            )}
+
+            {/* ====================================================
+            TAB 9: 'profile' (Meu Perfil)
+            ==================================================== */}
+            {activeTab === 'profile' && (
+              <div className="p-8 md:p-12 space-y-8 flex flex-col grow">
+                <div className="text-left space-y-1 border-b border-white/5 pb-4">
+                  <span className="text-[9px] font-mono uppercase tracking-widest text-[#777777] block">IDENTIDADE DO OPERADOR</span>
+                  <h2 className="text-lg md:text-xl font-mono font-black tracking-tight text-white uppercase">
+                    MEU PERFIL
+                  </h2>
+                  <p className="text-xs text-[#777777] font-sans">
+                    Visualize e edite suas informações pessoais de cadastro.
+                  </p>
+                </div>
+
+                {/* Profile Card */}
+                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl flex flex-col md:flex-row gap-6 text-left items-center md:items-start">
+                  <div className="relative group">
+                    <img
+                      src={user?.avatar || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E"}
+                      alt={user?.name || 'Perfil'}
+                      className="w-24 h-24 rounded-xl border border-amber-600/40 object-cover"
+                    />
+                    <button
+                      onClick={() => triggerToast('Função de upload de foto será implementada em breve.')}
+                      className="absolute bottom-1 right-1 bg-amber-600 hover:bg-amber-500 text-black p-1.5 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+                      title="Alterar foto"
+                    >
+                      <Edit size={14} />
+                    </button>
+                  </div>
+
+                  <div className="flex-1 space-y-4 w-full">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-1 font-mono">
+                        <span className="text-[9px] uppercase tracking-widest text-[#777777]">Nome</span>
+                        <p className="text-white font-bold text-sm">{user?.name || '—'}</p>
+                      </div>
+                      <div className="space-y-1 font-mono">
+                        <span className="text-[9px] uppercase tracking-widest text-[#777777]">E-mail</span>
+                        <p className="text-white font-bold text-sm">{user?.email || '—'}</p>
+                      </div>
+                      <div className="space-y-1 font-mono">
+                        <span className="text-[9px] uppercase tracking-widest text-[#777777]">Telefone</span>
+                        <p className="text-white font-bold text-sm">{user?.phone || '—'}</p>
+                      </div>
+                      <div className="space-y-1 font-mono">
+                        <span className="text-[9px] uppercase tracking-widest text-[#777777]">Função</span>
+                        <p className="text-white font-bold text-sm capitalize">{user?.role || '—'}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Change Password */}
+                <div className="bg-[#111111] border border-white/5 p-6 rounded-2xl text-left space-y-4">
+                  <h3 className="text-xs font-mono font-black uppercase text-white tracking-wider">Alterar Senha</h3>
+                  <p className="text-[10px] text-neutral-500 font-sans">
+                    Mantenha sua conta segura atualizando sua senha regularmente.
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg">
+                    <input
+                      type="password"
+                      placeholder="Nova senha"
+                      className="bg-[#050505] border border-white/10 rounded-lg px-4 py-2.5 text-xs text-white font-mono placeholder-neutral-600 focus:outline-none focus:border-amber-600/40 transition-colors"
+                    />
+                    <input
+                      type="password"
+                      placeholder="Confirmar nova senha"
+                      className="bg-[#050505] border border-white/10 rounded-lg px-4 py-2.5 text-xs text-white font-mono placeholder-neutral-600 focus:outline-none focus:border-amber-600/40 transition-colors"
+                    />
+                  </div>
+                  <button
+                    onClick={() => triggerToast('Função de alteração de senha será implementada em breve.')}
+                    className="px-4 py-2 bg-white text-black text-[10px] font-bold uppercase rounded-lg hover:bg-neutral-200 transition-all font-mono"
+                  >
+                    Atualizar Senha
+                  </button>
+                </div>
               </div>
             )}
 

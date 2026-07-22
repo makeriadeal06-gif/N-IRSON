@@ -1,10 +1,10 @@
 import { useState, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Phone, Mail, MapPin, CheckCircle, Send, Landmark, ShieldAlert, Cpu } from 'lucide-react';
-import { useInstitutionalContent } from '../utils/institutionalContent';
+import { Phone, Mail, MapPin, CheckCircle, Send, Landmark, ShieldAlert, Cpu, MessageCircle, Instagram } from 'lucide-react';
+import { useSiteContent } from '../utils/siteContent';
 
 export default function CTASection() {
-  const institutionalContent = useInstitutionalContent();
+  const siteContent = useSiteContent();
   const [formData, setFormData] = useState({
     nome: '',
     email: '',
@@ -78,30 +78,38 @@ export default function CTASection() {
             ))}
           </div>
 
-          {/* Office Details */}
+          {/* Office Details — consumido do painel administrativo */}
           <div className="space-y-4 pt-4 border-t border-white/5 font-mono text-xs text-on-surface-variant">
-            <div className="flex items-center gap-3">
-              <MapPin size={16} className="text-primary shrink-0" />
-              <span>Av. Paulista, 1000 - Bela Vista, São Paulo - SP</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <Phone size={16} className="text-primary shrink-0" />
-              <span>+55 (11) 3254-9900</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <Mail size={16} className="text-primary shrink-0" />
-              <span>contato@noirson.com</span>
-            </div>
-            {institutionalContent['qr_code_instagram'] && (
+            {siteContent['company_address'] && (
+              <div className="flex items-center gap-3">
+                <MapPin size={16} className="text-primary shrink-0" />
+                <span>{siteContent['company_address']}</span>
+              </div>
+            )}
+            {siteContent['contact_whatsapp'] && (
+              <div className="flex items-center gap-3">
+                <MessageCircle size={16} className="text-primary shrink-0" />
+                <span>{siteContent['contact_whatsapp']}</span>
+              </div>
+            )}
+            {siteContent['contact_email'] && (
+              <div className="flex items-center gap-3">
+                <Mail size={16} className="text-primary shrink-0" />
+                <span>{siteContent['contact_email']}</span>
+              </div>
+            )}
+            {siteContent['contact_qr_code'] && (
               <div className="flex items-center gap-3 pt-2">
                 <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center shrink-0 overflow-hidden p-1">
                   <img
-                    src={institutionalContent['qr_code_instagram']}
+                    src={siteContent['contact_qr_code']}
                     alt="QR Code Instagram"
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <span className="text-[10px] text-on-surface-variant font-mono">Siga @NOIRS_ON no Instagram</span>
+                {siteContent['contact_instagram'] && (
+                  <span className="text-[10px] text-on-surface-variant font-mono">Siga {siteContent['contact_instagram']} no Instagram</span>
+                )}
               </div>
             )}
           </div>

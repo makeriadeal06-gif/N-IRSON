@@ -12,7 +12,7 @@ import { useToast } from '../hooks/useToast';
 import { GooeyText } from '../components/ui/gooey-text';
 import TestimonialsSection from '../sections/TestimonialsSection';
 import { orderService } from '../services/orderService';
-import { useInstitutionalContent } from '../utils/institutionalContent';
+import { ProjectService } from '../services/domainServices';
 
 interface LandingPageProps {
   onViewChange: (view: AppView) => void;
@@ -31,8 +31,6 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
   const [hoveredService, setHoveredService] = useState<number | null>(null);
   const [hoveredProject, setHoveredProject] = useState<number | null>(null);
 
-  const institutionalContent = useInstitutionalContent();
-
   // Featured projects dynamic state and details modal state
   const [dbCaseStudies, setDbCaseStudies] = useState<any[]>([]);
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
@@ -40,10 +38,19 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
   useEffect(() => {
     async function loadFeaturedProjects() {
       try {
-        const list = await orderService.listOrders();
+        const [list, allProjects] = await Promise.all([
+          orderService.listOrders(),
+          ProjectService.listProjects(),
+        ]);
+        const projectMap = new Map<string, any>();
+        for (const p of allProjects) {
+          projectMap.set(p.id, p);
+        }
+
         const featuredOrders = list.filter((o: any) => o.featured);
         if (featuredOrders.length > 0) {
           const mapped = featuredOrders.map((o: any, idx: number) => {
+            const project = o.projectId ? projectMap.get(o.projectId) : null;
             let tag = 'Outros';
             const projLower = (o.project || '').toLowerCase();
             if (projLower.includes('subestação') || projLower.includes('elétr') || projLower.includes('subestacao')) {
@@ -58,14 +65,15 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
             return {
               id: o.id,
               title: o.project,
-              client: o.client,
               tag: tag,
-              metric: o.metric || 'Otimização Técnica',
-              description: o.description,
+              description: project?.description || o.description,
               imageGlow: idx % 3 === 0 ? 'from-amber-500/10 to-red-500/10' :
                          idx % 3 === 1 ? 'from-emerald-500/10 to-cyan-500/10' :
                          'from-blue-500/10 to-indigo-500/10',
-              fullOrder: o
+              coverImage: project?.coverImage || '',
+              beforeImage: project?.beforeImage || '',
+              duringImage: project?.duringImage || '',
+              afterImage: project?.afterImage || '',
             };
           });
           setDbCaseStudies(mapped);
@@ -124,29 +132,35 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
     {
       id: 'CASE-01',
       title: 'Modernização de Subestação',
-      client: 'Siderúrgica Norte',
       tag: 'Engenharia Elétrica',
-      metric: '-40% Gargalos Térmicos',
       description: 'Completo retrofitting de disjuntores e transformadores, calibração dinâmica de relés e implantação de telemetria SCADA de alto desempenho.',
-      imageGlow: 'from-amber-500/10 to-red-500/10'
+      imageGlow: 'from-amber-500/10 to-red-500/10',
+      coverImage: '',
+      beforeImage: '',
+      duringImage: '',
+      afterImage: '',
     },
     {
       id: 'CASE-02',
-      title: 'Dispositivo Médico IoT',
-      client: 'MedTech Bio',
+      title: 'Manutenção de Placa-Mãe',
       tag: 'Eletrônica Avançada',
-      metric: 'Tolerância 120μm',
-      description: 'Análise detalhada de integridade de sinal em alta frequência, otimização de PCB de 4 camadas e desenvolvimento de firmware de ultrabaixo consumo energético.',
-      imageGlow: 'from-emerald-500/10 to-cyan-500/10'
+      description: 'Diagnóstico microscópico, reparo de 12 camadas e validação funcional completa com teste de estresse térmico e elétrico.',
+      imageGlow: 'from-emerald-500/10 to-cyan-500/10',
+      coverImage: '',
+      beforeImage: '',
+      duringImage: '',
+      afterImage: '',
     },
     {
       id: 'CASE-03',
-      title: 'Automação de Braço Robótico',
-      client: 'AutoParts Brasil',
+      title: 'Braço Robótico para PCB',
       tag: 'Robótica & Automação',
-      metric: '<8ms Latência de Loop',
-      description: 'Programação de controle cinemático complexo multi-eixo, calibração eletrônica de malha fechada e sincronização de esteira de alta velocidade.',
-      imageGlow: 'from-blue-500/10 to-indigo-500/10'
+      description: 'Desenvolvimento de atuadores personalizados, integração CNC e calibração de precisão sub-milimétrica para linha de montagem automatizada.',
+      imageGlow: 'from-blue-500/10 to-indigo-500/10',
+      coverImage: '',
+      beforeImage: '',
+      duringImage: '',
+      afterImage: '',
     }
   ];
 
@@ -565,11 +579,11 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
 
                 <div className="space-y-6 relative z-10">
 
-                  {/* Project image from institutional content */}
-                  {institutionalContent[`project_0${idx + 1}`] && (
+                  {/* Project image — vinculado ao ID do projeto via painel */}
+                  {project.coverImage && (
                     <div className="w-full rounded-xl overflow-hidden">
                       <img
-                        src={institutionalContent[`project_0${idx + 1}`]}
+                        src={project.coverImage}
                         alt={project.title}
                         className="w-full h-36 object-cover"
                       />
@@ -584,14 +598,11 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                     </span>
                   </div>
 
-                  {/* Title & Client */}
+                  {/* Title */}
                   <div className="space-y-1.5">
                     <h3 className={`font-display text-2xl font-bold uppercase tracking-tight transition-colors duration-300 ${hoveredProject === idx ? 'text-glow text-white' : 'text-white'}`}>
                       {project.title}
                     </h3>
-                    <p className="text-neutral-500 text-xs font-sans">
-                      Cliente: <strong className="text-neutral-400 font-medium">{project.client}</strong>
-                    </p>
                   </div>
 
                   {/* Divider */}
@@ -655,55 +666,43 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
 
               {/* Main Content Area */}
               <div className="p-8 space-y-6 overflow-y-auto max-h-[60vh] relative z-10">
-                
-                {/* Meta grid */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-white/2 border border-white/5 p-4 rounded-xl">
-                    <span className="text-[8px] font-mono text-[#555] uppercase block tracking-wider">CLIENTE / PARCEIRO</span>
-                    <span className="text-sm text-white font-medium">{selectedProject.client}</span>
-                  </div>
-                  <div className="bg-white/2 border border-white/5 p-4 rounded-xl">
-                    <span className="text-[8px] font-mono text-[#555] uppercase block tracking-wider">ESPECIALIDADE TÉCNICA</span>
-                    <span className="text-sm text-white font-medium">{selectedProject.tag}</span>
-                  </div>
+
+                {/* Category */}
+                <div className="bg-white/2 border border-white/5 p-4 rounded-xl">
+                  <span className="text-[8px] font-mono text-[#555] uppercase block tracking-wider">CATEGORIA</span>
+                  <span className="text-sm text-white font-medium">{selectedProject.tag}</span>
                 </div>
 
-                {/* Big Metric Callout */}
-                <div className="bg-gradient-to-r from-white/5 to-white/0 border-l-2 border-white/30 p-5 rounded-r-xl flex items-center justify-between">
-                  <div>
-                    <span className="text-[8px] font-mono text-white/40 uppercase tracking-widest block">MÉTRICA DE IMPACTO ALCANÇADA</span>
-                    <span className="text-lg font-mono font-bold text-white">{selectedProject.metric}</span>
-                  </div>
-                  <Zap size={20} className="text-white/40" />
-                </div>
-
-                {/* Detailed Description */}
+                {/* Description */}
                 <div className="space-y-2">
-                  <h4 className="text-[10px] font-mono text-white/40 uppercase tracking-wider">VISÃO GERAL DO PROJETO E LAUDO TÉCNICO</h4>
+                  <h4 className="text-[10px] font-mono text-white/40 uppercase tracking-wider">DESCRIÇÃO DO PROJETO</h4>
                   <p className="text-white/70 text-sm leading-relaxed font-light font-sans whitespace-pre-line">
                     {selectedProject.description}
                   </p>
                 </div>
 
-                {/* Simulated Steps / Progress timeline if present */}
-                {selectedProject.fullOrder?.steps && (
-                  <div className="space-y-3 pt-2">
-                    <h4 className="text-[10px] font-mono text-white/40 uppercase tracking-wider">HISTÓRICO DE PROGRESSO DA ORDEM</h4>
-                    <div className="grid grid-cols-1 gap-2 font-mono text-[10px]">
-                      {selectedProject.fullOrder.steps.map((step: any, sIdx: number) => (
-                        <div key={sIdx} className="flex justify-between items-center bg-white/2 p-2.5 rounded border border-white/5">
-                          <span className="text-white">{step.label}</span>
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                            step.status === 'completed' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
-                            step.status === 'current' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' :
-                            'bg-neutral-500/10 text-neutral-500 border border-neutral-500/20'
-                          }`}>
-                            {step.status === 'completed' ? 'CONCLUÍDO' :
-                             step.status === 'current' ? 'EM EXECUÇÃO' : 'PENDENTE'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                {/* Gallery */}
+                {[selectedProject.beforeImage, selectedProject.duringImage, selectedProject.afterImage].some(Boolean) && (
+                  <div className="space-y-4 pt-2 border-t border-white/5">
+                    <h4 className="text-[10px] font-mono text-white/40 uppercase tracking-wider">GALERIA</h4>
+                    {selectedProject.beforeImage && (
+                      <div className="space-y-1.5">
+                        <span className="text-[9px] font-mono text-neutral-500 uppercase block">Antes</span>
+                        <img src={selectedProject.beforeImage} alt="Antes" className="w-full h-40 object-cover rounded-xl border border-white/5" />
+                      </div>
+                    )}
+                    {selectedProject.duringImage && (
+                      <div className="space-y-1.5">
+                        <span className="text-[9px] font-mono text-neutral-500 uppercase block">Durante</span>
+                        <img src={selectedProject.duringImage} alt="Durante" className="w-full h-40 object-cover rounded-xl border border-white/5" />
+                      </div>
+                    )}
+                    {selectedProject.afterImage && (
+                      <div className="space-y-1.5">
+                        <span className="text-[9px] font-mono text-neutral-500 uppercase block">Depois</span>
+                        <img src={selectedProject.afterImage} alt="Depois" className="w-full h-40 object-cover rounded-xl border border-white/5" />
+                      </div>
+                    )}
                   </div>
                 )}
 

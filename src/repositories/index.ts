@@ -32,7 +32,8 @@ import {
   AuditLog,
   Settings,
   Order,
-  InstitutionalContent
+  SiteContent,
+  FinancialSettings
 } from '../entities';
 import {
   UserMapper,
@@ -47,7 +48,8 @@ import {
   AuditLogMapper,
   SettingsMapper,
   OrderMapper,
-  InstitutionalContentMapper
+  SiteContentMapper,
+  FinancialSettingsMapper
 } from '../mappers';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 
@@ -65,7 +67,8 @@ const fallbackDb: Record<string, Record<string, any>> = {
   audit_logs: {},
   settings: {},
   orders: {},
-  institutional_content: {}
+  site_content: {},
+  financial_settings: {}
 };
 
 function getCollectionRef(colName: string): CollectionReference | null {
@@ -915,56 +918,108 @@ export const ChatRepository = {
   }
 };
 
-// --- INSTITUTIONAL CONTENT REPOSITORY ---
-export const InstitutionalContentRepository = {
-  async getById(id: string): Promise<InstitutionalContent | null> {
+// --- SITE CONTENT REPOSITORY ---
+export const SiteContentRepository = {
+  async getById(id: string): Promise<SiteContent | null> {
     try {
-      const ref = getDocRef('institutional_content', id);
+      const ref = getDocRef('site_content', id);
       if (!ref) {
-        const raw = fallbackDb.institutional_content[id];
-        return raw ? InstitutionalContentMapper.toDomain(raw, id) : null;
+        const raw = fallbackDb.site_content[id];
+        return raw ? SiteContentMapper.toDomain(raw, id) : null;
       }
       const snapshot = await getDoc(ref);
       if (!snapshot.exists()) return null;
-      return InstitutionalContentMapper.toDomain(snapshot.data() as Record<string, any>, id);
+      return SiteContentMapper.toDomain(snapshot.data() as Record<string, any>, id);
     } catch (error) {
-      console.warn(`[Resilient DB] InstitutionalContentRepository.getById falhou, usando backup local:`, error);
-      const raw = fallbackDb.institutional_content[id];
-      return raw ? InstitutionalContentMapper.toDomain(raw, id) : null;
+      console.warn(`[Resilient DB] SiteContentRepository.getById falhou, usando backup local:`, error);
+      const raw = fallbackDb.site_content[id];
+      return raw ? SiteContentMapper.toDomain(raw, id) : null;
     }
   },
 
-  async save(content: InstitutionalContent): Promise<void> {
+  async save(content: SiteContent): Promise<void> {
     try {
-      const data = InstitutionalContentMapper.toFirestore(content);
-      const ref = getDocRef('institutional_content', content.id);
+      const data = SiteContentMapper.toFirestore(content);
+      const ref = getDocRef('site_content', content.id);
       if (!ref) {
-        fallbackDb.institutional_content[content.id] = data;
+        fallbackDb.site_content[content.id] = data;
         return;
       }
       await setDoc(ref, data);
     } catch (error) {
-      console.warn(`[Resilient DB] InstitutionalContentRepository.save falhou, usando backup local:`, error);
-      fallbackDb.institutional_content[content.id] = InstitutionalContentMapper.toFirestore(content);
+      console.warn(`[Resilient DB] SiteContentRepository.save falhou, usando backup local:`, error);
+      fallbackDb.site_content[content.id] = SiteContentMapper.toFirestore(content);
     }
   },
 
-  async list(): Promise<InstitutionalContent[]> {
+  async list(): Promise<SiteContent[]> {
     try {
-      const col = getCollectionRef('institutional_content');
+      const col = getCollectionRef('site_content');
       if (!col) {
-        return Object.entries(fallbackDb.institutional_content)
-          .map(([id, raw]) => InstitutionalContentMapper.toDomain(raw, id));
+        return Object.entries(fallbackDb.site_content)
+          .map(([id, raw]) => SiteContentMapper.toDomain(raw, id));
       }
       const snapshot = await getDocs(col);
       return snapshot.docs.map(docSnap =>
-        InstitutionalContentMapper.toDomain(docSnap.data() as Record<string, any>, docSnap.id)
+        SiteContentMapper.toDomain(docSnap.data() as Record<string, any>, docSnap.id)
       );
     } catch (error) {
-      console.warn(`[Resilient DB] InstitutionalContentRepository.list falhou, usando backup local:`, error);
-      return Object.entries(fallbackDb.institutional_content)
-        .map(([id, raw]) => InstitutionalContentMapper.toDomain(raw, id));
+      console.warn(`[Resilient DB] SiteContentRepository.list falhou, usando backup local:`, error);
+      return Object.entries(fallbackDb.site_content)
+        .map(([id, raw]) => SiteContentMapper.toDomain(raw, id));
     }
+  }
+};
+
+// --- FINANCIAL SETTINGS REPOSITORY ---
+export const FinancialSettingsRepository = {
+  async get(): Promise<FinancialSettings | null> {
+    try {
+      const ref = getDocRef('financial_settings', 'default');
+      if (!ref) {
+        const raw = fallbackDb.financial_settings['default'];
+        return raw ? FinancialSettingsMapper.toDomain(raw, 'default') : null;
+      }
+      const snapshot = await getDoc(ref);
+      if (!snapshot.exists()) return null;
+      return FinancialSettingsMapper.toDomain(snapshot.data() as Record<string, any>, 'default');
+    } catch (error) {
+      console.warn(`[Resilient DB] FinancialSettingsRepository.get falhou, usando backup local:`, error);
+      const raw = fallbackDb.financial_settings['default'];
+      return raw ? FinancialSettingsMapper.toDomain(raw, 'default') : null;
+    }
+  },
+
+  async save(settings: FinancialSettings): Promise<void> {
+    try {
+      const data = FinancialSettingsMapper.toFirestore(settings);
+      const ref = getDocRef('financial_settings', 'default');
+      if (!ref) {
+        fallbackDb.financial_settings['default'] = data;
+        return;
+      }
+      await setDoc(ref, data);
+    } catch (error) {
+      console.warn(`[Resilient DB] FinancialSettingsRepository.save falhou, usando backup local:`, error);
+      fallbackDb.financial_settings['default'] = FinancialSettingsMapper.toFirestore(settings);
+    }
+  },
+
+  async update(settings: Partial<FinancialSettings>): Promise<void> {
+    const existing = await this.get();
+    const merged: FinancialSettings = {
+      id: 'default',
+      receiverName: '',
+      bank: '',
+      pixKeyType: 'random',
+      pixKey: '',
+      paymentMessage: '',
+      paymentObservations: '',
+      ...existing,
+      ...settings,
+      updatedAt: new Date().toISOString(),
+    };
+    await this.save(merged);
   }
 };
 

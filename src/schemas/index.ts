@@ -61,6 +61,10 @@ export const ProjectSchema = z.object({
   endDate: z.union([z.string(), z.date()]).optional(),
   status: z.nativeEnum(ProjectStatus),
   budget: z.number().nonnegative().optional(),
+  coverImage: z.string().optional(),
+  beforeImage: z.string().optional(),
+  duringImage: z.string().optional(),
+  afterImage: z.string().optional(),
   createdAt: z.union([z.string(), z.date()]),
 });
 
@@ -183,11 +187,22 @@ export const SettingsSchema = z.object({
   updatedAt: z.union([z.string(), z.date()]),
 });
 
-export const InstitutionalContentSchema = z.object({
+export const SiteContentSchema = z.object({
   id: z.string().min(1),
-  type: z.enum(['project_01', 'project_02', 'project_03', 'project_04', 'qr_code_instagram']),
-  url: z.string().min(1),
+  type: z.string().min(1),
   label: z.string().min(1),
+  value: z.string(),
+  updatedAt: z.union([z.string(), z.date()]),
+});
+
+export const FinancialSettingsSchema = z.object({
+  id: z.string().min(1),
+  receiverName: z.string().min(1),
+  bank: z.string().min(1),
+  pixKeyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random']),
+  pixKey: z.string().min(1),
+  paymentMessage: z.string(),
+  paymentObservations: z.string(),
   updatedAt: z.union([z.string(), z.date()]),
 });
 
@@ -224,4 +239,6 @@ export const OrderSchema = z.object({
   budgetItems: z.any().optional(),
   paymentPixKey: z.string().optional(),
   paymentQrCode: z.string().optional(),
+  featured: z.boolean().optional(),
+  metric: z.string().optional(),
 });
