@@ -9,13 +9,14 @@ import {
   Infinity, ChevronUp, XCircle, Activity, Mail, Phone, MapPin, TrendingUp, DollarSign, MoreVertical, CreditCard
 } from 'lucide-react';
 import { AppView, ServiceOrder, Client } from '../types';
-import { SERVICE_ORDERS, TIMELINE_ACTIVITIES } from '../utils/mockData';
+
 import TechCircuit from '../components/TechCircuit';
 import PortalOrderDetail from '../components/portal/PortalOrderDetail';
 import LocalPaymentsDashboard from '../components/portal/LocalPaymentsDashboard';
 import BentoCard from '../components/ui/bento-card';
 import { AnimatedCard, CardBody, CardTitle, CardDescription, CardVisual, Visual3 } from '../components/AnimatedTelemetryCard';
 import { orderService } from '../services/orderService';
+import { ProjectService } from '../services/domainServices';
 import { notificationService } from '../services/notificationService';
 import { clientService } from '../services/clientService';
 import { UserRepository } from '../repositories';
@@ -1620,8 +1621,20 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
         clientId = savedClient.id;
       }
 
+      const projectTitle = `${newOS.equipment} - [${categoryTitle}] ${newOS.service}`;
+      const newProject = await ProjectService.createProject({
+        name: projectTitle,
+        clientId: clientId || 'unknown',
+        clientName: newOS.client.trim(),
+        description: newOS.description,
+        category: categoryTitle,
+        startDate: new Date().toISOString(),
+        status: 'planning' as any,
+      });
+
       const createdObj: any = {
-        project: `${newOS.equipment} - [${categoryTitle}] ${newOS.service}`,
+        project: projectTitle,
+        projectId: newProject.id,
         client: newOS.client.trim(),
         clientId: clientId,
         status: newOS.status,

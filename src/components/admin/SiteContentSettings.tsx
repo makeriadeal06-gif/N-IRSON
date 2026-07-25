@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { cloudinaryService } from '../../services/cloudinary';
 import { SiteContentService, ProjectService, OrderService } from '../../services/domainServices';
 import type { SiteContent, Project, Order } from '../../entities';
@@ -37,7 +37,7 @@ function makeDefaultContent(def: ContentDef): SiteContent {
 
 let toastTimeout: ReturnType<typeof setTimeout>;
 
-export default function SiteContentSettings() {
+const SiteContentSettings = memo(function SiteContentSettings() {
   const [textItems, setTextItems] = useState<Record<string, SiteContent>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -60,24 +60,27 @@ export default function SiteContentSettings() {
       const featuredOrders = allOrders.filter(o => o.featured);
       const joined = featuredOrders.map(order => {
         const project = allProjects.find(p => p.id === order.projectId);
+        if (!project) return null;
         return {
           orderId: order.id,
-          id: project?.id || order.projectId || order.id,
-          name: project?.name || order.project,
-          clientName: project?.clientName || order.client,
-          clientId: project?.clientId || '',
-          description: project?.description || '',
-          startDate: project?.startDate || order.startDate,
-          endDate: project?.endDate,
-          status: project?.status || 'planning' as any,
-          budget: project?.budget,
-          coverImage: project?.coverImage,
-          beforeImage: project?.beforeImage,
-          duringImage: project?.duringImage,
-          afterImage: project?.afterImage,
-          createdAt: project?.createdAt || order.createdAt,
+          id: project.id,
+          name: project.name,
+          clientName: project.clientName,
+          clientId: project.clientId,
+          description: project.description,
+          category: project.category,
+          startDate: project.startDate as string,
+          endDate: project.endDate as string | undefined,
+          status: project.status as any,
+          budget: project.budget,
+          coverImage: project.coverImage,
+          beforeImage: project.beforeImage,
+          duringImage: project.duringImage,
+          afterImage: project.afterImage,
+          createdAt: project.createdAt as string,
+          updatedAt: project.updatedAt as string,
         };
-      });
+      }).filter((item): item is NonNullable<typeof item> => item !== null);
       setFeaturedProjects(joined);
     } catch {
       // silent - avoid UI disruption during background refresh
@@ -101,24 +104,27 @@ export default function SiteContentSettings() {
       const featuredOrders = allOrders.filter(o => o.featured);
       const joined = featuredOrders.map(order => {
         const project = allProjects.find(p => p.id === order.projectId);
+        if (!project) return null;
         return {
           orderId: order.id,
-          id: project?.id || order.projectId || order.id,
-          name: project?.name || order.project,
-          clientName: project?.clientName || order.client,
-          clientId: project?.clientId || '',
-          description: project?.description || '',
-          startDate: project?.startDate || order.startDate,
-          endDate: project?.endDate,
-          status: project?.status || 'planning' as any,
-          budget: project?.budget,
-          coverImage: project?.coverImage,
-          beforeImage: project?.beforeImage,
-          duringImage: project?.duringImage,
-          afterImage: project?.afterImage,
-          createdAt: project?.createdAt || order.createdAt,
+          id: project.id,
+          name: project.name,
+          clientName: project.clientName,
+          clientId: project.clientId,
+          description: project.description,
+          category: project.category,
+          startDate: project.startDate as string,
+          endDate: project.endDate as string | undefined,
+          status: project.status as any,
+          budget: project.budget,
+          coverImage: project.coverImage,
+          beforeImage: project.beforeImage,
+          duringImage: project.duringImage,
+          afterImage: project.afterImage,
+          createdAt: project.createdAt as string,
+          updatedAt: project.updatedAt as string,
         };
-      });
+      }).filter((item): item is NonNullable<typeof item> => item !== null);
       setFeaturedProjects(joined);
 
       const merged: Record<string, SiteContent> = {};
@@ -168,11 +174,12 @@ export default function SiteContentSettings() {
 
     setImageUploadingType(pendingImageType);
     try {
-      const url = await cloudinaryService.uploadImage(file);
-      setTextItems(prev => ({
-        ...prev,
-        [pendingImageType]: { ...prev[pendingImageType], value: url, updatedAt: new Date().toISOString() },
-      }));
+const rawUrl = await cloudinaryService.uploadImage(file);
+       const url = `${rawUrl}?v=${Date.now()}`;
+       setTextItems(prev => ({
+         ...prev,
+         [pendingImageType]: { ...prev[pendingImageType], value: url, updatedAt: new Date().toISOString() },
+       }));
       triggerToast(`Upload de "${file.name}" concluído.`);
     } catch (err) {
       triggerToast(`Erro no upload: ${err instanceof Error ? err.message : 'Erro desconhecido'}`);
@@ -195,14 +202,50 @@ export default function SiteContentSettings() {
     const file = e.target.files?.[0];
     if (!file) return;
     const project = featuredProjects.find(p => p.orderId === orderId);
-    if (!project || !project.id) return;
+    if (!project) {
+      triggerToast('Projeto não encontrado na lista de destaques.');
+      return;
+    }
+    if (!project.id) {
+      triggerToast('Este projeto não possui um vínculo válido. Recrie ou associe o projeto antes de enviar imagens.');
+      return;
+    }
+
+    console.table({
+      orderId,
+      projectId: project.id,
+      field,
+      file: file.name,
+      action: 'UPLOAD_START'
+    });
 
     setUploadingProjectId(orderId);
     setUploadingProjectField(field);
     try {
-      const url = await cloudinaryService.uploadImage(file);
-      await ProjectService.updateProject(project.id, { [field]: url });
-      setFeaturedProjects(prev => prev.map(p => p.orderId === orderId ? { ...p, [field]: url } : p));
+const rawUrl = await cloudinaryService.uploadImage(file);
+       const url = `${rawUrl}?v=${Date.now()}`;
+       console.table({
+         orderId,
+         projectId: project.id,
+         field,
+         cloudinaryUrl: rawUrl,
+         savedUrl: url,
+         action: 'UPLOAD_CLOUDINARY_DONE'
+       });
+
+       await ProjectService.updateProject(project.id, { [field]: url });
+
+       const updated = await ProjectService.getProjectById(project.id);
+       if (updated) {
+         const saved = updated[field as keyof Project];
+         if (saved !== url) {
+           console.error('VALIDATION_FAILED: campo salvo difere do enviado', { expected: url, saved });
+           triggerToast('Erro de validação: imagem salva não confere com o enviado.');
+           return;
+         }
+       }
+
+       setFeaturedProjects(prev => prev.map(p => p.orderId === orderId ? { ...p, [field]: url } : p));
       triggerToast(`Imagem "${field}" atualizada.`);
     } catch (err) {
       triggerToast(`Erro no upload: ${err instanceof Error ? err.message : 'Erro desconhecido'}`);
@@ -215,7 +258,14 @@ export default function SiteContentSettings() {
 
   async function handleProjectImageRemove(orderId: string, field: string) {
     const project = featuredProjects.find(p => p.orderId === orderId);
-    if (!project || !project.id) return;
+    if (!project) {
+      triggerToast('Projeto não encontrado na lista de destaques.');
+      return;
+    }
+    if (!project.id) {
+      triggerToast('Este projeto não possui um vínculo válido. Recrie ou associe o projeto antes de enviar imagens.');
+      return;
+    }
     try {
       await ProjectService.updateProject(project.id, { [field]: '' });
       setFeaturedProjects(prev => prev.map(p => p.orderId === orderId ? { ...p, [field]: undefined } : p));
@@ -291,6 +341,54 @@ export default function SiteContentSettings() {
                         <span className="text-[8px] font-mono text-neutral-600">{project.orderId}</span>
                       </div>
 
+                      {/* Cover Image */}
+                      <div className="space-y-1.5">
+                        <span className="text-[9px] font-mono text-neutral-500 uppercase block">Imagem Principal</span>
+                        {project.coverImage ? (
+                          <div className="relative group/image">
+                            <img
+                              src={project.coverImage}
+                              alt={`${project.name} - cover`}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-28 object-cover rounded-lg border border-white/5"
+                            />
+                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover/image:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-2">
+                              <label className="text-[9px] font-mono font-bold uppercase bg-white text-black px-2.5 py-1.5 rounded-lg cursor-pointer">
+                                {uploadingProjectId === project.orderId && uploadingProjectField === 'coverImage' ? 'Enviando...' : 'Substituir'}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  disabled={uploadingProjectId === project.orderId}
+                                  onChange={(e) => handleProjectImageUpload(project.orderId, 'coverImage', e)}
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => handleProjectImageRemove(project.orderId, 'coverImage')}
+                                className="text-[9px] font-mono font-bold uppercase bg-red-500/20 text-red-400 px-2.5 py-1.5 rounded-lg"
+                              >
+                                Remover
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="w-full h-28 bg-[#050505] border border-dashed border-white/10 rounded-lg flex items-center justify-center">
+                            <label className="text-[9px] font-mono font-bold uppercase bg-white/10 text-neutral-300 hover:bg-white/20 hover:text-white px-3 py-2 rounded-lg transition-colors cursor-pointer">
+                              {uploadingProjectId === project.orderId && uploadingProjectField === 'coverImage' ? 'Enviando...' : 'Upload'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                disabled={uploadingProjectId === project.orderId}
+                                onChange={(e) => handleProjectImageUpload(project.orderId, 'coverImage', e)}
+                              />
+                            </label>
+                          </div>
+                        )}
+                      </div>
+
                       {(['beforeImage', 'duringImage', 'afterImage'] as const).map(field => (
                         <div key={field} className="space-y-1.5">
                           <span className="text-[9px] font-mono text-neutral-500 uppercase block">
@@ -301,6 +399,8 @@ export default function SiteContentSettings() {
                               <img
                                 src={project[field]}
                                 alt={`${project.name} - ${field}`}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-28 object-cover rounded-lg border border-white/5"
                               />
                               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover/image:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-2">
@@ -384,6 +484,8 @@ export default function SiteContentSettings() {
                         <img
                           src={item.value}
                           alt={def.label}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-28 object-cover rounded-lg border border-white/5"
                         />
                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover/image:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-2">
@@ -438,4 +540,6 @@ export default function SiteContentSettings() {
       </div>
     </div>
   );
-}
+});
+
+export default SiteContentSettings;

@@ -85,6 +85,7 @@ export interface Project {
   clientId: string;
   clientName: string;
   description: string;
+  category: string;
   startDate: string;
   endDate?: string;
   status: 'planning' | 'execution' | 'delivered' | 'on_hold';
@@ -93,6 +94,7 @@ export interface Project {
   beforeImage?: string;
   duringImage?: string;
   afterImage?: string;
+  updatedAt?: string;
 }
 
 // --- PRESENTATION SERVICE ORDER & LANDING TYPES ---
@@ -106,6 +108,7 @@ export interface Specialty {
 export interface ServiceOrder {
   id: string; // e.g. OS-2025-1248
   project: string; // e.g. Automação Linha A
+  projectId: string;
   client: string; // e.g. Petrobras S.A.
   status: 'execucao' | 'analise' | 'concluido' | 'impedido' | 'aguardando_pagamento';
   priority?: DomainPriority;

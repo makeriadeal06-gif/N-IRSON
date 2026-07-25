@@ -1,4 +1,4 @@
-import { useState, FormEvent, useEffect } from 'react';
+import { useState, FormEvent, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   ArrowRight, Play, Cpu, Sparkles, Check, Database, FileText, 
@@ -11,8 +11,9 @@ import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { GooeyText } from '../components/ui/gooey-text';
 import TestimonialsSection from '../sections/TestimonialsSection';
-import { orderService } from '../services/orderService';
 import { ProjectService } from '../services/domainServices';
+import { db } from '../services/firebase';
+import { collection, onSnapshot } from 'firebase/firestore';
 
 interface LandingPageProps {
   onViewChange: (view: AppView) => void;
@@ -34,56 +35,88 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
   // Featured projects dynamic state and details modal state
   const [dbCaseStudies, setDbCaseStudies] = useState<any[]>([]);
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
+  const [activeProjectIndex, setActiveProjectIndex] = useState(0);
+  const [stackDirection, setStackDirection] = useState(0);
 
-  useEffect(() => {
-    async function loadFeaturedProjects() {
-      try {
-        const [list, allProjects] = await Promise.all([
-          orderService.listOrders(),
-          ProjectService.listProjects(),
-        ]);
-        const projectMap = new Map<string, any>();
-        for (const p of allProjects) {
-          projectMap.set(p.id, p);
-        }
-
-        const featuredOrders = list.filter((o: any) => o.featured);
-        if (featuredOrders.length > 0) {
-          const mapped = featuredOrders.map((o: any, idx: number) => {
-            const project = o.projectId ? projectMap.get(o.projectId) : null;
-            let tag = 'Outros';
-            const projLower = (o.project || '').toLowerCase();
-            if (projLower.includes('subestação') || projLower.includes('elétr') || projLower.includes('subestacao')) {
-              tag = 'Engenharia Elétrica';
-            } else if (projLower.includes('médico') || projLower.includes('eletrôn') || projLower.includes('pcb') || projLower.includes('placa')) {
-              tag = 'Eletrônica Avançada';
-            } else if (projLower.includes('braço') || projLower.includes('automação') || projLower.includes('automacao') || projLower.includes('robô') || projLower.includes('robo')) {
-              tag = 'Robótica & Automação';
-            } else if (projLower.includes('cad') || projLower.includes('impressão') || projLower.includes('impressao') || projLower.includes('3d')) {
-              tag = 'Projetos CAD e Impressão 3D';
-            }
-            return {
-              id: o.id,
-              title: o.project,
-              tag: tag,
-              description: project?.description || o.description,
-              imageGlow: idx % 3 === 0 ? 'from-amber-500/10 to-red-500/10' :
-                         idx % 3 === 1 ? 'from-emerald-500/10 to-cyan-500/10' :
-                         'from-blue-500/10 to-indigo-500/10',
-              coverImage: project?.coverImage || '',
-              beforeImage: project?.beforeImage || '',
-              duringImage: project?.duringImage || '',
-              afterImage: project?.afterImage || '',
-            };
-          });
-          setDbCaseStudies(mapped);
-        }
-      } catch (err) {
-        console.error('Erro ao carregar projetos destacados:', err);
-      }
+  const buildFeaturedFrom = useCallback((orders: any[], projects: any[]) => {
+    const projectMap = new Map<string, any>();
+    for (const p of projects) {
+      projectMap.set(p.id, p);
     }
-    loadFeaturedProjects();
+    const featuredOrders = orders.filter((o: any) => o.featured);
+    if (featuredOrders.length === 0) {
+      setDbCaseStudies([]);
+      return;
+    }
+    const mapped = featuredOrders.map((o: any, idx: number) => {
+      const project = o.projectId ? projectMap.get(o.projectId) : null;
+      if (!project) return null;
+      
+      let tag = project.category;
+      if (!tag) {
+        tag = 'Outros';
+        const projLower = (project.name || '').toLowerCase();
+        if (projLower.includes('subestação') || projLower.includes('elétr') || projLower.includes('subestacao')) {
+          tag = 'Engenharia Elétrica';
+        } else if (projLower.includes('médico') || projLower.includes('eletrôn') || projLower.includes('pcb') || projLower.includes('placa')) {
+          tag = 'Eletrônica Avançada';
+        } else if (projLower.includes('braço') || projLower.includes('automação') || projLower.includes('automacao') || projLower.includes('robô') || projLower.includes('robo')) {
+          tag = 'Robótica & Automação';
+        } else if (projLower.includes('cad') || projLower.includes('impressão') || projLower.includes('impressao') || projLower.includes('3d')) {
+          tag = 'Projetos CAD e Impressão 3D';
+        }
+      }
+      
+      return {
+        id: project.id,
+        title: project.name,
+        tag: tag,
+        description: project.description,
+        imageGlow: idx % 3 === 0 ? 'from-amber-500/10 to-red-500/10' :
+                   idx % 3 === 1 ? 'from-emerald-500/10 to-cyan-500/10' :
+                   'from-blue-500/10 to-indigo-500/10',
+        coverImage: project.coverImage || '',
+        beforeImage: project.beforeImage || '',
+        duringImage: project.duringImage || '',
+        afterImage: project.afterImage || '',
+      };
+    }).filter((item): item is NonNullable<typeof item> => item !== null);
+    
+    setDbCaseStudies(mapped);
+    setActiveProjectIndex(0);
   }, []);
+
+  // Initial fetch + real-time sync for orders and projects
+  useEffect(() => {
+    if (!db) return;
+
+    let cachedProjects: any[] = [];
+    let cachedOrders: any[] = [];
+
+    const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
+      cachedOrders = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (cachedProjects.length > 0) {
+        buildFeaturedFrom(cachedOrders, cachedProjects);
+      } else {
+        ProjectService.listProjects().then(projects => {
+          cachedProjects = projects;
+          buildFeaturedFrom(cachedOrders, cachedProjects);
+        });
+      }
+    });
+
+    const unsubProjects = onSnapshot(collection(db, 'projects'), (snapshot) => {
+      cachedProjects = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (cachedOrders.length > 0) {
+        buildFeaturedFrom(cachedOrders, cachedProjects);
+      }
+    });
+
+    return () => {
+      unsubOrders();
+      unsubProjects();
+    };
+  }, [buildFeaturedFrom]);
 
   // Core Competencies Matrix items (Por que escolher o NØIRSON)
   const coreCompetencies = [
@@ -127,42 +160,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
     { id: '04', title: 'Projetos CAD e Impressão 3D', desc: 'Modelagem, prototipagem e desenvolvimento de peças.', icon: Layers, color: 'text-white bg-white/5 border-white/10' }
   ];
 
-  // Project Case Studies (Engineering Showcase)
-  const caseStudies = [
-    {
-      id: 'CASE-01',
-      title: 'Modernização de Subestação',
-      tag: 'Engenharia Elétrica',
-      description: 'Completo retrofitting de disjuntores e transformadores, calibração dinâmica de relés e implantação de telemetria SCADA de alto desempenho.',
-      imageGlow: 'from-amber-500/10 to-red-500/10',
-      coverImage: '',
-      beforeImage: '',
-      duringImage: '',
-      afterImage: '',
-    },
-    {
-      id: 'CASE-02',
-      title: 'Manutenção de Placa-Mãe',
-      tag: 'Eletrônica Avançada',
-      description: 'Diagnóstico microscópico, reparo de 12 camadas e validação funcional completa com teste de estresse térmico e elétrico.',
-      imageGlow: 'from-emerald-500/10 to-cyan-500/10',
-      coverImage: '',
-      beforeImage: '',
-      duringImage: '',
-      afterImage: '',
-    },
-    {
-      id: 'CASE-03',
-      title: 'Braço Robótico para PCB',
-      tag: 'Robótica & Automação',
-      description: 'Desenvolvimento de atuadores personalizados, integração CNC e calibração de precisão sub-milimétrica para linha de montagem automatizada.',
-      imageGlow: 'from-blue-500/10 to-indigo-500/10',
-      coverImage: '',
-      beforeImage: '',
-      duringImage: '',
-      afterImage: '',
-    }
-  ];
+
 
   return (
     <div className="flex flex-col bg-[#050505] text-white w-full select-none overflow-x-hidden relative">
@@ -190,7 +188,13 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
             </p>
 
             {/* Action buttons matching exact layout & style */}
-            <div className="flex flex-wrap justify-center gap-4 pt-4">
+            <motion.div 
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-wrap justify-center gap-4 pt-4"
+            >
               <button 
                 onClick={() => {
                   const element = document.getElementById('services-section');
@@ -202,23 +206,47 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
               >
                 Conhecer soluções
               </button>
-            </div>
+            </motion.div>
 
             {/* Real Stats Counters */}
-            <div className="grid grid-cols-3 gap-4 sm:gap-8 md:gap-12 pt-12 max-w-2xl w-full border-t border-neutral-200 mt-12">
-              <div className="text-center space-y-1">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              className="grid grid-cols-3 gap-4 sm:gap-8 md:gap-12 pt-12 max-w-2xl w-full border-t border-neutral-200 mt-12"
+            >
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                className="text-center space-y-1"
+              >
                 <span className="text-3xl md:text-4xl font-display font-black text-black tracking-tight block">+200</span>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-500 font-bold block">Serviços realizados</span>
-              </div>
-              <div className="text-center space-y-1 border-x border-neutral-200 px-2 sm:px-4">
+              </motion.div>
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                className="text-center space-y-1 border-x border-neutral-200 px-2 sm:px-4"
+              >
                 <span className="text-3xl md:text-4xl font-display font-black text-black tracking-tight block">24h</span>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-500 font-bold block">Acompanhamento online</span>
-              </div>
-              <div className="text-center space-y-1">
+              </motion.div>
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                className="text-center space-y-1"
+              >
                 <span className="text-3xl md:text-4xl font-display font-black text-black tracking-tight block">100%</span>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-500 font-bold block">Histórico organizado</span>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
 
           </div>
 
@@ -364,8 +392,12 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
           {/* Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {coreCompetencies.map((comp, idx) => (
-              <div 
+              <motion.div 
                 key={idx}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.5, delay: idx * 0.1, ease: [0.16, 1, 0.3, 1] }}
                 onMouseEnter={() => setHoveredComp(idx)}
                 onMouseLeave={() => setHoveredComp(null)}
                 className={`glass-card rounded-[32px] border p-8 flex flex-col justify-between transition-all duration-300 relative group cursor-pointer overflow-hidden ${
@@ -417,7 +449,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                     <Check size={14} />
                   </div>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
 
@@ -451,8 +483,12 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
             {appliedServices.map((service, idx) => {
               const IconComp = service.icon;
               return (
-                <div 
+                <motion.div 
                   key={idx}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-60px" }}
+                  transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
                   onMouseEnter={() => setHoveredService(idx)}
                   onMouseLeave={() => setHoveredService(null)}
                   className={`glass-card rounded-[32px] border p-8 flex flex-col justify-between transition-all duration-300 relative group text-left cursor-pointer overflow-hidden ${
@@ -512,7 +548,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                       SOLICITAR <ArrowRight size={10} />
                     </span>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -543,79 +579,145 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
             </p>
           </div>
 
-          {/* Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {(dbCaseStudies.length > 0 ? dbCaseStudies : caseStudies).map((project, idx) => (
-              <div 
-                key={idx}
-                onMouseEnter={() => setHoveredProject(idx)}
-                onMouseLeave={() => setHoveredProject(null)}
-                onClick={() => setSelectedProject(project)}
-                className={`group relative bg-[#0b0b0d]/90 border p-8 sm:p-10 rounded-[32px] flex flex-col transition-all duration-300 overflow-hidden text-left cursor-pointer h-full ${
-                  hoveredProject === idx 
-                    ? 'border-white/30 bg-[#0e0e11] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.9)] translate-y-[-4px]' 
-                    : 'border-neutral-900/60 hover:border-neutral-800'
-                }`}
-              >
-                {/* Corner brackets that appear on hover */}
-                {hoveredProject === idx && (
-                  <>
-                    <div className="absolute top-4 left-4 w-6 h-6 z-20">
-                      <div className="absolute top-0 left-0 w-4 h-0.5 bg-white" />
-                      <div className="absolute top-0 left-0 w-0.5 h-4 bg-white" />
-                    </div>
-                    <div className="absolute bottom-4 right-4 w-6 h-6 z-20">
-                      <div className="absolute bottom-0 right-0 w-4 h-0.5 bg-white" />
-                      <div className="absolute bottom-0 right-0 w-0.5 h-4 bg-white" />
-                    </div>
-                  </>
-                )}
+          {/* Animated Card Stack */}
+          {dbCaseStudies.length > 0 && (
+            <div className="relative w-full max-w-xl mx-auto" style={{ minHeight: 560 }}>
+              <AnimatePresence initial={false} mode="popLayout">
+                {dbCaseStudies.map((project, idx) => {
+                  const isActive = idx === activeProjectIndex;
+                  const isNext = idx === activeProjectIndex + 1;
+                  const isStacked = idx > activeProjectIndex;
 
-                {/* Custom Diagonal Pinstripe Glass Texture */}
-                <div className="absolute inset-0 opacity-[0.015] group-hover:opacity-[0.03] pointer-events-none bg-[linear-gradient(45deg,#fff_12%,transparent_12%,transparent_50%,#fff_50%,#fff_62%,transparent_62%,transparent)] bg-[length:12px_12px] transition-opacity duration-300"></div>
+                  if (idx < activeProjectIndex) return null;
 
-                {/* Ambient glow background */}
-                <div className={`absolute -right-20 -top-20 w-48 h-48 bg-gradient-to-br ${project.imageGlow} rounded-full blur-2xl opacity-60 group-hover:scale-125 transition-transform duration-500 pointer-events-none`}></div>
+                  const stackOffset = isActive ? 0 : (idx - activeProjectIndex) * 20;
+                  const stackScale = isActive ? 1 : Math.max(0.85, 1 - (idx - activeProjectIndex) * 0.07);
+                  const stackOpacity = isActive ? 1 : Math.max(0.2, 1 - (idx - activeProjectIndex) * 0.35);
 
-                <div className="space-y-6 relative z-10">
+                  return (
+                    <motion.div
+                      key={project.id}
+                      layout
+                      initial={false}
+                      animate={{
+                        y: stackOffset,
+                        scale: stackScale,
+                        opacity: stackOpacity,
+                        zIndex: dbCaseStudies.length - idx,
+                      }}
+                      exit={{ opacity: 0, scale: 0.8, y: -80, transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } }}
+                      transition={{
+                        layout: { type: 'spring', stiffness: 300, damping: 30 },
+                        y: { type: 'spring', stiffness: 300, damping: 30 },
+                        scale: { type: 'spring', stiffness: 300, damping: 30 },
+                      }}
+                      className={`absolute inset-0 bg-[#0b0b0d]/90 border rounded-[32px] overflow-hidden text-left ${
+                        isActive
+                          ? 'border-white/20 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.9)] cursor-pointer'
+                          : 'border-neutral-900/60 pointer-events-none'
+                      }`}
+                      onClick={() => isActive && setSelectedProject(project)}
+                      onMouseEnter={() => isActive && setHoveredProject(idx)}
+                      onMouseLeave={() => setHoveredProject(null)}
+                    >
+                      {/* Diagonal Pinstripe */}
+                      <div className="absolute inset-0 opacity-[0.015] pointer-events-none bg-[linear-gradient(45deg,#fff_12%,transparent_12%,transparent_50%,#fff_50%,#fff_62%,transparent_62%,transparent)] bg-[length:12px_12px]"></div>
 
-                  {/* Project image — vinculado ao ID do projeto via painel */}
-                  {project.coverImage && (
-                    <div className="w-full rounded-xl overflow-hidden">
-                      <img
-                        src={project.coverImage}
-                        alt={project.title}
-                        className="w-full h-36 object-cover"
-                      />
-                    </div>
-                  )}
+                      {/* Ambient glow */}
+                      {isActive && (
+                        <motion.div
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 0.6 }}
+                          className={`absolute -right-20 -top-20 w-48 h-48 bg-gradient-to-br ${project.imageGlow} rounded-full blur-2xl pointer-events-none`}
+                        />
+                      )}
 
-                  {/* Top identifier & tag */}
-                  <div className="flex justify-between items-center">
-                    <span className="font-mono text-[9px] text-[#555] font-bold tracking-widest">{project.id}</span>
-                    <span className="text-[10px] font-mono text-white/80 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full font-semibold uppercase">
-                      {project.tag}
-                    </span>
-                  </div>
+                      <div className="p-8 sm:p-10 space-y-6 relative z-10">
+                        {/* Cover image */}
+                        {project.coverImage && (
+                          <motion.div layout className="w-full rounded-2xl overflow-hidden">
+                            <img
+                              src={project.coverImage}
+                              alt={project.title}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-52 object-cover"
+                            />
+                          </motion.div>
+                        )}
 
-                  {/* Title */}
-                  <div className="space-y-1.5">
-                    <h3 className={`font-display text-2xl font-bold uppercase tracking-tight transition-colors duration-300 ${hoveredProject === idx ? 'text-glow text-white' : 'text-white'}`}>
-                      {project.title}
-                    </h3>
-                  </div>
+                        {/* Identifier & tag */}
+                        <div className="flex justify-between items-center">
+                          <span className="font-mono text-[9px] text-[#555] font-bold tracking-widest">{project.id}</span>
+                          <span className="text-[10px] font-mono text-white/80 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full font-semibold uppercase">
+                            {project.tag}
+                          </span>
+                        </div>
 
-                  {/* Divider */}
-                  <div className="h-[1px] bg-neutral-900/60 w-full"></div>
+                        {/* Title */}
+                        <h3 className="font-display text-2xl font-bold uppercase tracking-tight text-white">
+                          {project.title}
+                        </h3>
 
-                  {/* Description */}
-                  <p className="text-white/60 text-xs leading-relaxed font-light">
-                    {project.description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+                        {/* Divider */}
+                        <div className="h-[1px] bg-neutral-900/60 w-full"></div>
+
+                        {/* Description */}
+                        <p className="text-white/60 text-xs leading-relaxed font-light line-clamp-3">
+                          {project.description}
+                        </p>
+
+                        {/* Active card actions */}
+                        {isActive && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.15, duration: 0.3 }}
+                            className="flex gap-3 pt-2"
+                          >
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setSelectedProject(project); }}
+                              className="bg-white hover:bg-neutral-200 text-black font-semibold text-xs py-2.5 px-5 rounded-xl transition-all hover:scale-[1.02] active:scale-95 cursor-pointer flex items-center gap-2"
+                            >
+                              Ver Projeto <ArrowRight size={12} />
+                            </button>
+                            {dbCaseStudies.length > 1 && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setStackDirection(1);
+                                  setActiveProjectIndex(prev => (prev + 1) % dbCaseStudies.length);
+                                }}
+                                className="bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs py-2.5 px-4 rounded-xl transition-all border border-white/10 hover:border-white/20 cursor-pointer"
+                              >
+                                Próximo
+                              </button>
+                            )}
+                          </motion.div>
+                        )}
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+            </div>
+          )}
+
+          {/* Navigation outside stack */}
+          {dbCaseStudies.length > 1 && (
+            <div className="flex items-center justify-center gap-3 mt-6">
+              {dbCaseStudies.map((_, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => { setStackDirection(idx > activeProjectIndex ? 1 : -1); setActiveProjectIndex(idx); }}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    idx === activeProjectIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/20 hover:bg-white/40'
+                  }`}
+                  aria-label={`Projeto ${idx + 1}`}
+                />
+              ))}
+            </div>
+          )}
         </motion.div>
       </section>
 
@@ -685,24 +787,26 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                 {[selectedProject.beforeImage, selectedProject.duringImage, selectedProject.afterImage].some(Boolean) && (
                   <div className="space-y-4 pt-2 border-t border-white/5">
                     <h4 className="text-[10px] font-mono text-white/40 uppercase tracking-wider">GALERIA</h4>
-                    {selectedProject.beforeImage && (
-                      <div className="space-y-1.5">
-                        <span className="text-[9px] font-mono text-neutral-500 uppercase block">Antes</span>
-                        <img src={selectedProject.beforeImage} alt="Antes" className="w-full h-40 object-cover rounded-xl border border-white/5" />
-                      </div>
-                    )}
-                    {selectedProject.duringImage && (
-                      <div className="space-y-1.5">
-                        <span className="text-[9px] font-mono text-neutral-500 uppercase block">Durante</span>
-                        <img src={selectedProject.duringImage} alt="Durante" className="w-full h-40 object-cover rounded-xl border border-white/5" />
-                      </div>
-                    )}
-                    {selectedProject.afterImage && (
-                      <div className="space-y-1.5">
-                        <span className="text-[9px] font-mono text-neutral-500 uppercase block">Depois</span>
-                        <img src={selectedProject.afterImage} alt="Depois" className="w-full h-40 object-cover rounded-xl border border-white/5" />
-                      </div>
-                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {selectedProject.beforeImage && (
+                        <div className="space-y-1.5">
+                          <span className="text-[9px] font-mono text-neutral-500 uppercase block">Antes</span>
+                          <img src={selectedProject.beforeImage} alt="Antes" loading="lazy" decoding="async" className="w-full h-44 object-cover rounded-xl border border-white/5" />
+                        </div>
+                      )}
+                      {selectedProject.duringImage && (
+                        <div className="space-y-1.5">
+                          <span className="text-[9px] font-mono text-neutral-500 uppercase block">Durante</span>
+                          <img src={selectedProject.duringImage} alt="Durante" loading="lazy" decoding="async" className="w-full h-44 object-cover rounded-xl border border-white/5" />
+                        </div>
+                      )}
+                      {selectedProject.afterImage && (
+                        <div className="space-y-1.5">
+                          <span className="text-[9px] font-mono text-neutral-500 uppercase block">Depois</span>
+                          <img src={selectedProject.afterImage} alt="Depois" loading="lazy" decoding="async" className="w-full h-44 object-cover rounded-xl border border-white/5 col-span-1 sm:col-span-2" />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 

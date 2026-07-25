@@ -57,6 +57,7 @@ export const ProjectSchema = z.object({
   clientId: z.string().min(1),
   clientName: z.string().min(2),
   description: z.string(),
+  category: z.string(),
   startDate: z.union([z.string(), z.date()]),
   endDate: z.union([z.string(), z.date()]).optional(),
   status: z.nativeEnum(ProjectStatus),
@@ -66,6 +67,7 @@ export const ProjectSchema = z.object({
   duringImage: z.string().optional(),
   afterImage: z.string().optional(),
   createdAt: z.union([z.string(), z.date()]),
+  updatedAt: z.union([z.string(), z.date()]),
 });
 
 export const ServiceSchema = z.object({
@@ -219,7 +221,7 @@ export const TimelineItemSchema = z.object({
 export const OrderSchema = z.object({
   id: z.string().min(1),
   project: z.string().min(1),
-  projectId: z.string().nullable().optional(),
+  projectId: z.string().min(1),
   client: z.string().min(1),
   clientId: z.string().nullable().optional(),
   status: z.any().optional(),

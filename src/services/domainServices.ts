@@ -157,12 +157,14 @@ export const ProjectService = {
     return await ProjectRepository.getById(id);
   },
 
-  async createProject(projectData: Omit<Project, 'id' | 'createdAt'>): Promise<Project> {
+  async createProject(projectData: Omit<Project, 'id' | 'createdAt' | 'updatedAt'>): Promise<Project> {
     const id = generateProjectId();
+    const nowStr = new Date().toISOString();
     const newProject: Project = {
       ...projectData,
       id,
-      createdAt: new Date().toISOString()
+      createdAt: nowStr,
+      updatedAt: nowStr
     };
 
     // Run central validation
@@ -199,6 +201,7 @@ export const ProjectService = {
     const updatedProject: Project = {
       ...existing,
       ...updates,
+      updatedAt: new Date().toISOString(),
       id
     };
 
@@ -611,6 +614,15 @@ export const OrderService = {
   },
 
   async createOrder(orderData: Omit<Order, 'id' | 'createdAt' | 'lastUpdate'>): Promise<Order> {
+    if (!orderData.projectId) {
+      throw new Error('Criação de pedido bloqueada: projectId é obrigatório. Crie um projeto antes de criar o pedido.');
+    }
+
+    const projectExists = await ProjectRepository.getById(orderData.projectId);
+    if (!projectExists) {
+      throw new Error(`Criação de pedido bloqueada: o projeto ${orderData.projectId} não existe. Crie o projeto antes de criar o pedido.`);
+    }
+
     const id = generateOrderId();
     const nowStr = new Date().toISOString();
     const newOrder: Order = {

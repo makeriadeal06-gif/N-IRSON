@@ -58,6 +58,7 @@ export interface Project {
   clientId: string;
   clientName: string;
   description: string;
+  category: string;
   startDate: string | Date;
   endDate?: string | Date;
   status: ProjectStatus;
@@ -67,6 +68,7 @@ export interface Project {
   duringImage?: string;
   afterImage?: string;
   createdAt: string | Date;
+  updatedAt: string | Date;
 }
 
 export interface Service {
@@ -221,7 +223,7 @@ export interface TimelineItem {
 export interface Order {
   id: string; // OS-2026-XXXX
   project: string; // e.g. "PCB Calibration"
-  projectId?: string;
+  projectId: string;
   client: string;
   clientId?: string;
   status: OrderStatus;

@@ -4,6 +4,7 @@ import { X, ShieldAlert, Cpu, ArrowRight, ClipboardList, Clock, Layers, AlertCir
 import { AppView, OrderStatus, Priority } from '../types';
 import { useAuth } from '../hooks/useAuth';
 import { orderService } from '../services/orderService';
+import { ProjectService } from '../services/domainServices';
 import { cloudinaryService } from '../services/cloudinary';
 import { FileType } from '../enums';
 import { generateFileId } from '../utils/idGenerator';
@@ -109,8 +110,20 @@ export default function ServiceRequestModal({ isOpen, onClose, onViewChange, add
         createdAt: todayStr
       }] : [];
 
+      const projectTitle = `${specialty}: ${project.trim()}`;
+      const newProject = await ProjectService.createProject({
+        name: projectTitle,
+        clientId: user.id,
+        clientName: (user.fullName || user.name || '').trim() || 'Cliente NØIRSON',
+        description: description.trim(),
+        category: specialty,
+        startDate: todayStr,
+        status: 'planning' as any,
+      });
+
       const newOrderData = {
-        project: `${specialty}: ${project.trim()}`,
+        project: projectTitle,
+        projectId: newProject.id,
         client: (() => {
           const companyVal = company.trim();
           if (companyVal.length >= 2) return companyVal;

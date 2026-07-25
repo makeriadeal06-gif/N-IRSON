@@ -8,7 +8,7 @@ const EXTENDED_TESTIMONIALS = [
     name: 'Carlos Mendes',
     role: 'Cliente - iPhone 13 Pro',
     company: 'Mendes Advocacia',
-    avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%231a1a1a'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E",
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=facearea&facepad=2.5&w=120&h=120&q=80',
     rating: 5,
     tag: 'REPARO ELETRÔNICO',
     content: '"Excelente atendimento e qualidade excepcional nos serviços prestados. Trocaram a tela do meu iPhone em menos de 1 hora e ficou perfeito, como novo. O acompanhamento online é inovador."',
@@ -18,7 +18,7 @@ const EXTENDED_TESTIMONIALS = [
     name: 'Ana Paula S.',
     role: 'Cliente - MacBook Air M1',
     company: 'Design Studio Corp',
-    avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818cf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%231e1b4b'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E",
+    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=facearea&facepad=2.5&w=120&h=120&q=80',
     rating: 5,
     tag: 'REPARO DE PLACA',
     content: '"Profissionais comprometidos e soluções honestas. Fizeram o reparo na placa lógica do meu MacBook que outra assistência de grande porte disse que não tinha conserto. Nota dez!"',
@@ -28,7 +28,7 @@ const EXTENDED_TESTIMONIALS = [
     name: 'Ricardo Oliveira',
     role: 'Cliente - Galaxy S22 Ultra',
     company: 'TechSolutions LTDA',
-    avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232dd4bf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%23042f2e'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E",
+    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=facearea&facepad=2.5&w=120&h=120&q=80',
     rating: 5,
     tag: 'MICRO SOLDA',
     content: '"Agilidade, precisão e total transparência. Acompanhar todo o progresso do reparo online pelo portal me deu muita segurança e tranquilidade. Indico sem ressalvas."',
@@ -38,7 +38,7 @@ const EXTENDED_TESTIMONIALS = [
     name: 'Mariana Duarte',
     role: 'Diretora - Impressão 3D',
     company: 'BioTech Solutions',
-    avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%23451a03'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E",
+    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=facearea&facepad=2.5&w=120&h=120&q=80',
     rating: 5,
     tag: 'PROTOTIPAGEM CAD',
     content: '"Desenvolvemos peças complexas em CAD e o NØIRSON executou a modelagem e impressão em resina de altíssima fidelidade. Atendimento técnico cirúrgico."',
@@ -48,7 +48,7 @@ const EXTENDED_TESTIMONIALS = [
     name: 'Felipe Albuquerque',
     role: 'Gestor de Automação',
     company: 'Indústria Metalúrgica Sul',
-    avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fb7185' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='100%25' height='100%25' fill='%234c0519'/%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E",
+    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=facearea&facepad=2.5&w=120&h=120&q=80',
     rating: 5,
     tag: 'AUTOMAÇÃO INDUSTRIAL',
     content: '"Sincronização impecável com nossos prazos. O controle de laudos, ordens de serviço e faturamento centralizados na plataforma economizou horas de trabalho administrativo."',
@@ -133,7 +133,13 @@ export default function TestimonialsSection() {
       <div className="max-w-[1440px] mx-auto px-6 md:px-12">
         
         {/* Section Heading */}
-        <div className="text-center space-y-4 mb-16 md:mb-20">
+        <motion.div 
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="text-center space-y-4 mb-16 md:mb-20"
+        >
           <span className="font-mono text-xs text-white/50 font-bold tracking-widest uppercase block flex items-center justify-center gap-2">
             <Sparkles size={12} className="text-white/60 animate-pulse" />
             // DEPOIMENTOS DE CLIENTES
@@ -144,7 +150,7 @@ export default function TestimonialsSection() {
           <p className="text-white/50 text-sm md:text-base max-w-2xl mx-auto font-light">
             Parcerias sólidas construídas com base na transparência técnica, compromisso absoluto e inovação operacional.
           </p>
-        </div>
+        </motion.div>
 
         {/* Carousel Container */}
         <div 

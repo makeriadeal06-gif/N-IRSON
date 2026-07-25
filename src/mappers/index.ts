@@ -192,6 +192,7 @@ export const ProjectMapper = {
       clientId: raw.clientId || '',
       clientName: raw.clientName || '',
       description: raw.description || '',
+      category: raw.category || '',
       startDate: mapDateToString(raw.startDate),
       endDate: raw.endDate ? mapDateToString(raw.endDate) : undefined,
       status: (raw.status as ProjectStatus) || ProjectStatus.PLANNING,
@@ -201,6 +202,7 @@ export const ProjectMapper = {
       duringImage: raw.duringImage || undefined,
       afterImage: raw.afterImage || undefined,
       createdAt: mapDateToString(raw.createdAt),
+      updatedAt: mapDateToString(raw.updatedAt || raw.createdAt),
     };
   },
 
@@ -210,6 +212,7 @@ export const ProjectMapper = {
       clientId: domain.clientId,
       clientName: domain.clientName,
       description: domain.description,
+      category: domain.category,
       startDate: mapDate(domain.startDate),
       endDate: domain.endDate ? mapDate(domain.endDate) : null,
       status: domain.status,
@@ -219,6 +222,7 @@ export const ProjectMapper = {
       duringImage: domain.duringImage || null,
       afterImage: domain.afterImage || null,
       createdAt: mapDate(domain.createdAt),
+      updatedAt: mapDate(domain.updatedAt || domain.createdAt),
     });
   }
 };
@@ -530,7 +534,7 @@ export const OrderMapper = {
     return {
       id,
       project: raw.project || '',
-      projectId: raw.projectId,
+      projectId: raw.projectId || '',
       client: raw.client || '',
       clientId: raw.clientId,
       status: (raw.status as OrderStatus) || OrderStatus.EXECUCAO,
@@ -592,7 +596,7 @@ export const OrderMapper = {
   toFirestore(domain: Order): Record<string, any> {
     return deepCleanUndefined({
       project: domain.project,
-      projectId: domain.projectId || null,
+      projectId: domain.projectId,
       client: domain.client,
       clientId: domain.clientId || null,
       status: domain.status,

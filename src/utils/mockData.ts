@@ -78,6 +78,7 @@ export const SERVICE_ORDERS: ServiceOrder[] = [
   {
     id: '000127',
     project: 'Troca de Tela',
+    projectId: 'PRJ-2026-0001',
     client: 'João Silva',
     status: 'execucao',
     limitDate: '28/05/2024',
@@ -109,6 +110,7 @@ export const SERVICE_ORDERS: ServiceOrder[] = [
   {
     id: '000126',
     project: 'Limpeza Interna e Pasta Térmica',
+    projectId: 'PRJ-2026-0002',
     client: 'Maria Oliveira',
     status: 'analise',
     limitDate: '30/05/2024',
@@ -140,6 +142,7 @@ export const SERVICE_ORDERS: ServiceOrder[] = [
   {
     id: '000125',
     project: 'Conector de Carga',
+    projectId: 'PRJ-2026-0003',
     client: 'Carlos Lima',
     status: 'concluido',
     limitDate: '25/05/2024',
@@ -171,6 +174,7 @@ export const SERVICE_ORDERS: ServiceOrder[] = [
   {
     id: '000124',
     project: 'Upgrade SSD',
+    projectId: 'PRJ-2026-0004',
     client: 'Ana Paula',
     status: 'execucao',
     limitDate: '27/05/2024',
@@ -197,37 +201,6 @@ export const SERVICE_ORDERS: ServiceOrder[] = [
       { label: 'Em Análise', date: '23/05', status: 'completed' },
       { label: 'Em Manutenção', date: 'Atual', status: 'current' },
       { label: 'Pronto', date: '—', status: 'pending' },
-    ],
-  },
-  {
-    id: '000123',
-    project: 'Troca de Bateria',
-    client: 'Lucas Santos',
-    status: 'concluido',
-    limitDate: '24/05/2024',
-    startDate: '22/05/2024',
-    lastUpdate: '24/05/2024',
-    progress: 100,
-    description: 'iPad 9ª Geração descarregando rapidamente. Substituição de célula de bateria antiga por nova com 100% de capacidade e ciclos zerados.',
-    responsible: {
-      name: 'Amanda Costa',
-      role: 'Especialista em Dispositivos Móveis',
-      avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=facearea&facepad=2&w=100&h=100&q=80',
-      quote: '"Novo selamento adesivo térmico aplicado para reter a segurança e integridade original do iPad."',
-    },
-    files: [
-      {
-        name: 'Relatorio_Saude_Bateria.pdf',
-        size: '980 KB',
-        date: '24/05/2024',
-        type: 'pdf',
-      },
-    ],
-    steps: [
-      { label: 'Recebido', date: '22/05', status: 'completed' },
-      { label: 'Em Análise', date: '22/05', status: 'completed' },
-      { label: 'Em Manutenção', date: '23/05', status: 'completed' },
-      { label: 'Pronto', date: '24/05', status: 'completed' },
     ],
   },
 ];
