@@ -615,7 +615,7 @@ export const OrderMapper = {
             quote: domain.responsible.quote || '',
           }
         : null,
-      files: domain.files.map(f => FileMapper.toFirestore(f)),
+      files: (domain.files || []).map(f => FileMapper.toFirestore(f)),
       steps: domain.steps,
       timeline: domain.timeline.map((t: TimelineItem) => ({
         id: t.id,

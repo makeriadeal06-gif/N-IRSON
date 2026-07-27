@@ -1227,6 +1227,8 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
     technician: 'Carlos Eduardo',
     status: 'execucao' as ServiceOrder['status']
   });
+  const [newOSFile, setNewOSFile] = useState<File | null>(null);
+  const [newOSFileName, setNewOSFileName] = useState('');
 
   const [showNewClientModal, setShowNewClientModal] = useState(false);
   const [newClient, setNewClient] = useState({ name: '', email: '', phone: '', cpf: '' });
@@ -1632,6 +1634,39 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
         status: 'planning' as any,
       });
 
+      // Upload file if selected
+      let uploadedUrl = '';
+      if (newOSFile) {
+        triggerToast(`Fazendo upload de "${newOSFile.name}" para o Cloudinary...`);
+        uploadedUrl = await cloudinaryService.uploadImage(newOSFile);
+      }
+
+      const getFileType = (ext: string): FileType => {
+        const lower = ext.toLowerCase();
+        if (lower === 'pdf') return FileType.PDF;
+        if (lower === 'dwg') return FileType.DWG;
+        if (['xlsx', 'xls', 'csv'].includes(lower)) return FileType.XLSX;
+        if (['zip', 'rar', '7z', 'tar', 'gz'].includes(lower)) return FileType.ZIP;
+        if (['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'].includes(lower)) return FileType.IMAGE;
+        return FileType.OTHER;
+      };
+
+      const fileExt = newOSFile ? newOSFile.name.split('.').pop() || 'pdf' : 'pdf';
+      const sizeStr = newOSFile
+        ? `${(newOSFile.size / (1024 * 1024)).toFixed(2)} MB`
+        : '0 B';
+
+      const createdFiles = newOSFile && uploadedUrl ? [{
+        id: generateFileId(),
+        name: newOSFile.name,
+        url: uploadedUrl,
+        type: getFileType(fileExt),
+        extension: fileExt,
+        size: sizeStr,
+        uploadedBy: newOS.technician,
+        createdAt: new Date().toISOString()
+      }] : [];
+
       const createdObj: any = {
         project: projectTitle,
         projectId: newProject.id,
@@ -1649,16 +1684,7 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
           avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E",
           quote: 'Executando reparação avançada com components de alta qualidade.'
         },
-        files: [{
-          id: generateFileId(),
-          name: `Laudo_Entrada_${nextId}.pdf`,
-          size: '1.1 MB',
-          url: 'https://example.com/mock-file.pdf',
-          type: 'pdf',
-          extension: 'pdf',
-          uploadedBy: newOS.technician,
-          createdAt: new Date().toISOString()
-        }],
+        files: createdFiles,
         steps: [
           { label: 'Recebido', date: new Date().toLocaleDateString('pt-BR').substring(0, 5), status: 'completed' },
           { label: 'Em Análise', date: newOS.status === 'analise' ? 'Atual' : new Date().toLocaleDateString('pt-BR').substring(0, 5), status: newOS.status === 'analise' ? 'current' : 'completed' },
@@ -1686,6 +1712,8 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
       technician: 'Carlos Eduardo',
       status: 'execucao'
     });
+    setNewOSFile(null);
+    setNewOSFileName('');
 
     setShowNewOSModal(false);
     setActiveTab('dashboard');
@@ -5919,6 +5947,29 @@ export default function Dashboard({ currentView, onViewChange }: DashboardProps)
                     placeholder="Descreva detalhadamente o estado do aparelho e o reparo solicitado..."
                     className="w-full bg-[#050505] text-xs text-white border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-white/35 font-sans resize-none"
                   />
+                </div>
+
+                {/* File Attachment */}
+                <div>
+                  <label className="text-[10px] uppercase font-mono text-[#777777] block mb-1.5">Anexar Foto / Documento (Opcional)</label>
+                  <div className="relative bg-[#050505] border border-white/10 hover:border-white/25 rounded-xl flex items-center justify-between px-4 py-3 cursor-pointer group">
+                    <input
+                      type="file"
+                      accept="image/*,.pdf,.dwg,.xlsx,.xls,.zip"
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          const f = e.target.files[0];
+                          setNewOSFile(f);
+                          setNewOSFileName(f.name);
+                        }
+                      }}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    />
+                    <span className="text-xs text-neutral-400 font-sans truncate max-w-[240px]">
+                      {newOSFileName || 'Escolher arquivo...'}
+                    </span>
+                    <span className="text-[9px] text-neutral-600 font-mono">Upload</span>
+                  </div>
                 </div>
 
                 {/* Action buttons */}

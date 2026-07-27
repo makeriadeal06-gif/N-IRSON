@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Order, File as DomainFile, TimelineItem, Conversation, ChatMessage } from '../../entities';
-import { OrderStatus, Priority } from '../../enums';
+import { OrderStatus, Priority, FileType } from '../../enums';
 import { OrderMapper } from '../../mappers';
 import { useToast } from '../../hooks/useToast';
 import { useAuth } from '../../hooks/useAuth';
@@ -292,60 +292,96 @@ export default function PortalOrderDetail({ order: initialOrder, onBack }: Porta
     }
   };
 
-  const uploadFile = async (rawFile: File) => {
-    if (!db) return;
-    setIsUploading(true);
-
-    try {
-      const secureUrl = await cloudinaryService.uploadImage(rawFile);
-      const fileExt = rawFile.name.split('.').pop() || 'pdf';
-      const newFileObj = {
-        id: `FILE-${Date.now()}`,
-        name: rawFile.name,
-        url: secureUrl,
-        type: fileExt as any,
-        extension: fileExt,
-        size: `${(rawFile.size / (1024 * 1024)).toFixed(2)} MB`,
-        uploadedBy: user?.name || 'Cliente',
-        createdAt: new Date().toISOString(),
-      };
-
-      // Add to Firestore order files collection
-      await updateDoc(doc(db, 'orders', order.id), {
-        files: arrayUnion(newFileObj),
-        lastUpdate: new Date().toISOString()
-      });
-
-      // Add timeline log
-      const newTimelineItem: TimelineItem = {
-        id: `TL-FILE-${Date.now()}`,
-        status: order.status,
-        message: `Cliente anexou um novo documento: ${rawFile.name}`,
-        createdAt: new Date().toISOString(),
-        createdBy: user?.name || 'Cliente',
-        internal: false,
-      };
-
-      await updateDoc(doc(db, 'orders', order.id), {
-        timeline: arrayUnion(newTimelineItem)
-      });
-
-      addToast({
-        title: 'Documento Anexado',
-        message: `O arquivo ${rawFile.name} foi associado à sua ordem com sucesso.`,
-        type: 'success',
-      });
-    } catch (err) {
-      console.error('File upload failed:', err);
-      addToast({
-        title: 'Falha no Anexo',
-        message: 'Não foi possível salvar o arquivo técnico em nosso banco de dados.',
-        type: 'error',
-      });
-    } finally {
-      setIsUploading(false);
-    }
+  const getFileType = (ext: string): FileType => {
+    const lower = ext.toLowerCase();
+    if (lower === 'pdf') return FileType.PDF;
+    if (lower === 'dwg') return FileType.DWG;
+    if (['xlsx', 'xls', 'csv'].includes(lower)) return FileType.XLSX;
+    if (['zip', 'rar', '7z', 'tar', 'gz'].includes(lower)) return FileType.ZIP;
+    if (['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'].includes(lower)) return FileType.IMAGE;
+    return FileType.OTHER;
   };
+
+const uploadFile = async (rawFile: File) => {
+      if (!db) {
+        addToast({ title: 'Falha no Anexo', message: 'Banco de dados não disponível. Verifique sua conexão.', type: 'error' });
+        return;
+      }
+      setIsUploading(true);
+
+      // --------------------
+console.group('UPLOAD DEBUG');
+        console.log('Order ID:', order.id);
+        console.log('Arquivo:', rawFile);
+        console.log('Nome:', rawFile.name);
+        console.log('Tipo:', rawFile.type);
+        console.log('Tamanho:', rawFile.size);
+
+      try {
+        console.time('Upload Cloudinary');
+        const secureUrl = await cloudinaryService.uploadImage(rawFile);
+        console.timeEnd('Upload Cloudinary');
+        // Cloudinary response logging is handled inside cloudinaryService
+        const fileExt = rawFile.name.split('.').pop() || 'pdf';
+        const newFileObj = {
+          id: `FILE-${Date.now()}`,
+          name: rawFile.name,
+          url: secureUrl,
+          type: getFileType(fileExt),
+          extension: fileExt,
+          size: `${(rawFile.size / (1024 * 1024)).toFixed(2)} MB`,
+          uploadedBy: user?.name || 'Cliente',
+          createdAt: new Date().toISOString(),
+        };
+
+        // Firestore write logging
+        console.group('FIRESTORE WRITE');
+        console.log('collection', 'orders');
+        console.log('document', order.id);
+        console.log('payload', newFileObj);
+        console.groupEnd();
+
+        console.log('Objeto que será salvo:', newFileObj);
+        console.time('AddOrderFile');
+        console.time('React State Update');
+        const updatedOrder = await orderService.addOrderFile(order.id, newFileObj);
+        setOrder(updatedOrder);
+        console.timeEnd('React State Update');
+        console.timeEnd('AddOrderFile');
+
+        // Add timeline log
+        const newTimelineItem: TimelineItem = {
+          id: `TL-FILE-${Date.now()}`,
+          status: order.status,
+          message: `Cliente anexou um novo documento: ${rawFile.name}`,
+          createdAt: new Date().toISOString(),
+          createdBy: user?.name || 'Cliente',
+          internal: false,
+        };
+
+        console.time('Update Timeline');
+        await updateDoc(doc(db, 'orders', order.id), {
+          timeline: arrayUnion(newTimelineItem)
+        });
+        console.timeEnd('Update Timeline');
+
+        addToast({
+          title: 'Documento Anexado',
+          message: `O arquivo ${rawFile.name} foi associado à sua ordem com sucesso.`,
+          type: 'success',
+        });
+} catch (e) {
+          console.group('UPLOAD ERROR');
+          console.log('name:', e?.name);
+          console.log('message:', e?.message);
+          console.log('code:', e?.code);
+          console.log('stack:', e?.stack);
+          console.log('full:', e);
+          console.groupEnd();
+          throw e;
+        }
+    };
+
 
   // Helpers for Status Styling
   const getStatusDetails = (status: OrderStatus) => {

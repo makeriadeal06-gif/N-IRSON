@@ -1132,20 +1132,29 @@ export const OrderRepository = {
     }
   },
 
-  async save(order: Order): Promise<void> {
-    try {
-      const data = OrderMapper.toFirestore(order);
-      const ref = getDocRef('orders', order.id);
-      if (!ref) {
+async save(order: Order): Promise<void> {
+  try {
+    const data = OrderMapper.toFirestore(order);
+    const ref = getDocRef('orders', order.id);
+    if (!ref) {
+      // In development we allow fallback, but in production this should never happen.
+      if (process.env.NODE_ENV !== 'production') {
         fallbackDb.orders[order.id] = data;
         return;
       }
-      await setDoc(ref, data);
-    } catch (error) {
-      console.warn(`[Resilient DB] OrderRepository.save falhou, usando backup local:`, error);
+      throw new Error('Firestore document reference not found');
+    }
+    await setDoc(ref, data, { merge: true });
+  } catch (error) {
+    // Log the error loudly and re‑throw so callers can handle it.
+    console.error(`[Resilient DB] OrderRepository.save falhou, usando backup local:`, error);
+    if (process.env.NODE_ENV !== 'production') {
+      // Preserve previous fallback behaviour for non‑production environments.
       fallbackDb.orders[order.id] = OrderMapper.toFirestore(order);
     }
-  },
+    throw error;
+  }
+},
 
   async list(userProfile?: User | null): Promise<Order[]> {
     try {

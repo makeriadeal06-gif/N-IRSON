@@ -151,10 +151,11 @@ const SiteContentSettings = memo(function SiteContentSettings() {
 
   useEffect(() => {
     const interval = setInterval(() => {
+      if (uploadingProjectId) return;
       fetchFeaturedProjects();
     }, 3000);
     return () => clearInterval(interval);
-  }, [fetchFeaturedProjects]);
+  }, [fetchFeaturedProjects, uploadingProjectId]);
 
   function handleTextChange(type: string, value: string) {
     setTextItems(prev => ({
@@ -233,17 +234,11 @@ const rawUrl = await cloudinaryService.uploadImage(file);
          action: 'UPLOAD_CLOUDINARY_DONE'
        });
 
-       await ProjectService.updateProject(project.id, { [field]: url });
-
-       const updated = await ProjectService.getProjectById(project.id);
-       if (updated) {
-         const saved = updated[field as keyof Project];
-         if (saved !== url) {
-           console.error('VALIDATION_FAILED: campo salvo difere do enviado', { expected: url, saved });
-           triggerToast('Erro de validação: imagem salva não confere com o enviado.');
-           return;
-         }
-       }
+       if (field === 'coverImage') {
+          await ProjectService.updateProjectCoverImage(project.id, url);
+        } else {
+          await ProjectService.updateProject(project.id, { [field]: url });
+        }
 
        setFeaturedProjects(prev => prev.map(p => p.orderId === orderId ? { ...p, [field]: url } : p));
       triggerToast(`Imagem "${field}" atualizada.`);

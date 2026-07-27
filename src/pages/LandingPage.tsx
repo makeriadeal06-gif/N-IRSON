@@ -1,8 +1,8 @@
 import { useState, FormEvent, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  ArrowRight, Play, Cpu, Sparkles, Check, Database, FileText, 
-  ExternalLink, Download, Clock, Landmark, User, MessageSquare, 
+import {
+  ArrowRight, Play, Cpu, Sparkles, Check, Database, FileText,
+  ExternalLink, Download, Clock, Landmark, User, MessageSquare,
   Smartphone, ShieldCheck, Activity, Eye, Search, AlertTriangle, Infinity,
   Zap, Layers, Terminal, Printer, Wrench, X
 } from 'lucide-react';
@@ -23,7 +23,7 @@ interface LandingPageProps {
 export default function LandingPage({ onViewChange, onOpenRequest }: LandingPageProps) {
   const { user } = useAuth();
   const { addToast } = useToast();
-  
+
   // OS search state
   const [activeTab, setActiveTab] = useState<'all' | 'eletrônica' | 'cad' | 'automação'>('all');
 
@@ -51,7 +51,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
     const mapped = featuredOrders.map((o: any, idx: number) => {
       const project = o.projectId ? projectMap.get(o.projectId) : null;
       if (!project) return null;
-      
+
       let tag = project.category;
       if (!tag) {
         tag = 'Outros';
@@ -66,22 +66,22 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
           tag = 'Projetos CAD e Impressão 3D';
         }
       }
-      
+
       return {
         id: project.id,
         title: project.name,
         tag: tag,
         description: project.description,
         imageGlow: idx % 3 === 0 ? 'from-amber-500/10 to-red-500/10' :
-                   idx % 3 === 1 ? 'from-emerald-500/10 to-cyan-500/10' :
-                   'from-blue-500/10 to-indigo-500/10',
+          idx % 3 === 1 ? 'from-emerald-500/10 to-cyan-500/10' :
+            'from-blue-500/10 to-indigo-500/10',
         coverImage: project.coverImage || '',
         beforeImage: project.beforeImage || '',
         duringImage: project.duringImage || '',
         afterImage: project.afterImage || '',
       };
     }).filter((item): item is NonNullable<typeof item> => item !== null);
-    
+
     setDbCaseStudies(mapped);
     setActiveProjectIndex(0);
   }, []);
@@ -164,7 +164,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
 
   return (
     <div className="flex flex-col bg-[#050505] text-white w-full select-none overflow-x-hidden relative">
-      
+
       {/* ====================================================
           HERO SECTION (01 • LANDING PAGE - Light Silver Canvas)
           ==================================================== */}
@@ -172,9 +172,9 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
         {/* Subtle decorative geometric lines */}
         <div className="absolute inset-0 bg-size-[40px_40px] bg-[linear-gradient(to_right,rgba(0,0,0,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,0,0,0.015)_1px,transparent_1px)] opacity-60"></div>
         <div className="absolute -right-40 -top-40 w-96 h-96 bg-black/[0.02] rounded-full blur-3xl pointer-events-none"></div>
-        
+
         <div className="max-w-[1440px] mx-auto w-full flex flex-col items-center justify-center relative z-10 text-center">
-          
+
           {/* Left Hero side - Centered on the page with increased size */}
           <div className="space-y-8 text-center flex flex-col items-center justify-center max-w-5xl mx-auto w-full">
             <GooeyText
@@ -188,14 +188,14 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
             </p>
 
             {/* Action buttons matching exact layout & style */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="flex flex-wrap justify-center gap-4 pt-4"
             >
-              <button 
+              <button
                 onClick={() => {
                   const element = document.getElementById('services-section');
                   if (element) {
@@ -209,14 +209,14 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
             </motion.div>
 
             {/* Real Stats Counters */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
               className="grid grid-cols-3 gap-4 sm:gap-8 md:gap-12 pt-12 max-w-2xl w-full border-t border-neutral-200 mt-12"
             >
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, scale: 0.8 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
@@ -226,7 +226,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                 <span className="text-3xl md:text-4xl font-display font-black text-black tracking-tight block">+200</span>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-500 font-bold block">Serviços realizados</span>
               </motion.div>
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, scale: 0.8 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
@@ -236,7 +236,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                 <span className="text-3xl md:text-4xl font-display font-black text-black tracking-tight block">24h</span>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-500 font-bold block">Acompanhamento online</span>
               </motion.div>
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, scale: 0.8 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
@@ -269,7 +269,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
           FEATURES BLOCK (01 • LANDING PAGE - Underneath curve - Light, clean, premium layout)
           ==================================================== */}
       <section className="pt-24 pb-16 px-6 sm:px-12 md:px-16 relative z-10 bg-[#050505]">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
@@ -277,7 +277,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
           className="max-w-[1440px] mx-auto w-full"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-            
+
             <div className="space-y-4 text-left">
               <div className="w-11 h-11 rounded-xl bg-[#0c0c0e] border border-neutral-800 flex items-center justify-center text-neutral-400">
                 <Cpu size={18} />
@@ -338,7 +338,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
       <section id="about-section" className="py-28 px-6 md:px-12 border-t border-white/5 bg-[#050505] relative z-10">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-white/[0.01] rounded-full blur-[140px] pointer-events-none"></div>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-120px" }}
@@ -370,14 +370,14 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
           CORE COMPETENCIES MATRIX (Diferenciais)
           ==================================================== */}
       <section id="competencies-section" className="py-28 px-6 md:px-12 border-t border-white/5 relative z-10">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-120px" }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           className="max-w-[1440px] mx-auto w-full"
         >
-          
+
           {/* Centered titles */}
           <div className="text-center space-y-4 mb-20">
             <span className="font-mono text-xs text-white/50 font-bold tracking-widest uppercase block">// POR QUE ESCOLHER NOSSA PLATAFORMA</span>
@@ -392,7 +392,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
           {/* Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {coreCompetencies.map((comp, idx) => (
-              <motion.div 
+              <motion.div
                 key={idx}
                 initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -400,11 +400,10 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                 transition={{ duration: 0.5, delay: idx * 0.1, ease: [0.16, 1, 0.3, 1] }}
                 onMouseEnter={() => setHoveredComp(idx)}
                 onMouseLeave={() => setHoveredComp(null)}
-                className={`glass-card rounded-[32px] border p-8 flex flex-col justify-between transition-all duration-300 relative group cursor-pointer overflow-hidden ${
-                  hoveredComp === idx 
-                    ? 'border-white/30 bg-white/[0.03] shadow-[0_20px_50px_rgba(255,255,255,0.05)] translate-y-[-4px]' 
-                    : 'border-white/10 hover:border-white/20'
-                }`}
+                className={`glass-card rounded-[32px] border p-8 flex flex-col justify-between transition-all duration-300 relative group cursor-pointer overflow-hidden ${hoveredComp === idx
+                  ? 'border-white/30 bg-white/[0.03] shadow-[0_20px_50px_rgba(255,255,255,0.05)] translate-y-[-4px]'
+                  : 'border-white/10 hover:border-white/20'
+                  }`}
               >
                 {/* Corner brackets that appear on hover */}
                 {hoveredComp === idx && (
@@ -421,7 +420,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                 )}
 
                 <div className="absolute top-0 left-10 right-10 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-                
+
                 <div className="space-y-6">
                   {/* Top metadata */}
                   <div className="flex justify-between items-center">
@@ -460,7 +459,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
           SERVICES SECTION (3-Column Grid with Glass Cards)
           ==================================================== */}
       <section id="services-section" className="py-28 px-6 md:px-12 border-t border-white/5 bg-[#050505] relative z-10">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-120px" }}
@@ -483,7 +482,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
             {appliedServices.map((service, idx) => {
               const IconComp = service.icon;
               return (
-                <motion.div 
+                <motion.div
                   key={idx}
                   initial={{ opacity: 0, y: 24 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -491,11 +490,10 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                   transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
                   onMouseEnter={() => setHoveredService(idx)}
                   onMouseLeave={() => setHoveredService(null)}
-                  className={`glass-card rounded-[32px] border p-8 flex flex-col justify-between transition-all duration-300 relative group text-left cursor-pointer overflow-hidden ${
-                    hoveredService === idx 
-                      ? 'border-white/30 bg-white/[0.03] shadow-[0_20px_50px_rgba(255,255,255,0.05)] translate-y-[-4px]' 
-                      : 'border-white/10 hover:border-white/20'
-                  }`}
+                  className={`glass-card rounded-[32px] border p-8 flex flex-col justify-between transition-all duration-300 relative group text-left cursor-pointer overflow-hidden ${hoveredService === idx
+                    ? 'border-white/30 bg-white/[0.03] shadow-[0_20px_50px_rgba(255,255,255,0.05)] translate-y-[-4px]'
+                    : 'border-white/10 hover:border-white/20'
+                    }`}
                 >
                   {/* Corner brackets that appear on hover */}
                   {hoveredService === idx && (
@@ -513,7 +511,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
 
                   {/* Subtle top glow bar */}
                   <div className="absolute top-0 left-10 right-10 h-[1px] bg-gradient-to-r from-transparent via-white/15 to-transparent"></div>
-                  
+
                   <div className="space-y-6">
                     {/* Top Row: Icon + Service ID */}
                     <div className="flex justify-between items-center">
@@ -541,7 +539,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                     <span className="font-mono text-[9px] text-neutral-500 tracking-wider">
                       STATUS // OPERACIONAL
                     </span>
-                    <span 
+                    <span
                       onClick={() => onOpenRequest?.(service.title)}
                       className="text-[10px] font-mono text-white/40 group-hover:text-white group-hover:translate-x-1 transition-all duration-300 flex items-center gap-1 cursor-pointer"
                     >
@@ -561,7 +559,7 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
       <section id="showcase-section" className="py-28 px-6 md:px-12 border-t border-white/5 bg-[#050505] relative z-10">
         <div className="absolute top-1/4 left-1/3 w-[500px] h-[500px] bg-white/[0.01] rounded-full blur-[140px] pointer-events-none"></div>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-120px" }}
@@ -611,11 +609,10 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                         y: { type: 'spring', stiffness: 300, damping: 30 },
                         scale: { type: 'spring', stiffness: 300, damping: 30 },
                       }}
-                      className={`absolute inset-0 bg-[#0b0b0d]/90 border rounded-[32px] overflow-hidden text-left ${
-                        isActive
-                          ? 'border-white/20 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.9)] cursor-pointer'
-                          : 'border-neutral-900/60 pointer-events-none'
-                      }`}
+                      className={`absolute inset-0 bg-[#0b0b0d]/90 border rounded-[32px] overflow-hidden text-left ${isActive
+                        ? 'border-white/20 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.9)] cursor-pointer'
+                        : 'border-neutral-900/60 pointer-events-none'
+                        }`}
                       onClick={() => isActive && setSelectedProject(project)}
                       onMouseEnter={() => isActive && setHoveredProject(idx)}
                       onMouseLeave={() => setHoveredProject(null)}
@@ -710,9 +707,8 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
                 <button
                   key={idx}
                   onClick={() => { setStackDirection(idx > activeProjectIndex ? 1 : -1); setActiveProjectIndex(idx); }}
-                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                    idx === activeProjectIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/20 hover:bg-white/40'
-                  }`}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${idx === activeProjectIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/20 hover:bg-white/40'
+                    }`}
                   aria-label={`Projeto ${idx + 1}`}
                 />
               ))}
@@ -816,12 +812,12 @@ export default function LandingPage({ onViewChange, onOpenRequest }: LandingPage
               <div className="p-8 pt-4 bg-black/40 border-t border-white/5 flex flex-col sm:flex-row gap-3 relative z-10">
                 <button
                   onClick={() => {
-                    const mappedSpecialty = 
+                    const mappedSpecialty =
                       selectedProject.tag === 'Engenharia Elétrica' ? 'Engenharia Elétrica' :
-                      selectedProject.tag === 'Eletrônica Avançada' ? 'Eletrônica' :
-                      selectedProject.tag === 'Robótica & Automação' ? 'Automação' :
-                      selectedProject.tag === 'Projetos CAD e Impressão 3D' ? 'Projetos CAD e Impressão 3D' : 'Outros';
-                    
+                        selectedProject.tag === 'Eletrônica Avançada' ? 'Eletrônica' :
+                          selectedProject.tag === 'Robótica & Automação' ? 'Automação' :
+                            selectedProject.tag === 'Projetos CAD e Impressão 3D' ? 'Projetos CAD e Impressão 3D' : 'Outros';
+
                     setSelectedProject(null);
                     onOpenRequest?.(mappedSpecialty);
                   }}
