@@ -9,7 +9,15 @@ async function loadContent() {
     const items = await SiteContentService.list();
     const map: Record<string, string> = {};
     for (const item of items) {
+      // Store the original key
       map[item.type] = item.value;
+      // Compatibility: also store snake_case and camelCase variants
+      const toSnake = (s: string) => s.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+      const toCamel = (s: string) => s.replace(/_([a-z])/g, (_, l) => l.toUpperCase());
+      const snake = toSnake(item.type);
+      const camel = toCamel(item.type);
+        if (snake !== item.type && !(snake in map)) map[snake] = item.value;
+        if (camel !== item.type && !(camel in map)) map[camel] = item.value;
     }
     globalCache = map;
   } catch {
